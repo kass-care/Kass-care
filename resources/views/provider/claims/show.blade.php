@@ -68,7 +68,7 @@
 
                     <div class="rounded-2xl bg-slate-50 p-5">
                         <p class="text-xs uppercase tracking-widest text-slate-400 font-bold">Estimated Amount</p>
-                        <p class="mt-2 text-xl font-black text-emerald-600">${{ number_format((float) $claim->estimated_amount, 2) }}</p>
+                        <p class="mt-2 text-xl font-black text-emerald-600">{{ $claim->estimated_amount !== null ? '$' . number_format((float) $claim->estimated_amount, 2) : 'Set fee' }}</p>
                     </div>
 
                     <div class="rounded-2xl bg-slate-50 p-5">
@@ -102,6 +102,39 @@
             </div>
 
             <div class="space-y-6">
+                @if($testMode ?? true)
+                    <div class="rounded-3xl border border-amber-300 bg-amber-50 p-5 text-amber-900">
+                        <p class="font-bold">Test mode</p>
+                        <p class="text-sm mt-1">Sending marks this claim as TEST. It is not sent to insurance until a real clearinghouse is connected.</p>
+                    </div>
+                @endif
+
+                <div class="rounded-3xl border {{ empty($healthProblems) ? 'border-emerald-200' : 'border-rose-200' }} bg-white p-7 shadow">
+                    <h3 class="text-xl font-black text-slate-900">Claim Health Check</h3>
+                    @if(empty($healthProblems))
+                        <p class="mt-3 text-sm font-bold text-emerald-700">Ready to send. No problems found.</p>
+                    @else
+                        <p class="mt-2 text-sm text-slate-600">Fix these before sending, so the claim is not rejected:</p>
+                        <ul class="mt-3 space-y-2 text-sm text-rose-800">
+                            @foreach($healthProblems as $problem)
+                                <li>• {{ $problem }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+
+                @if($claim->status === 'denied' && ($claim->denial_reason || $claim->payer_message))
+                    <div class="rounded-3xl border border-rose-200 bg-rose-50 p-7 shadow">
+                        <h3 class="text-xl font-black text-rose-900">Why it was denied</h3>
+                        @if($claim->denial_reason)
+                            <p class="mt-2 font-bold text-rose-900">{{ $claim->denial_reason }}</p>
+                        @endif
+                        @if($claim->payer_message)
+                            <p class="mt-2 text-sm text-rose-800">{{ $claim->payer_message }}</p>
+                        @endif
+                    </div>
+                @endif
+
                 <div class="rounded-3xl border border-slate-200 bg-white p-7 shadow">
                     <h3 class="text-xl font-black text-slate-900">Actions</h3>
 
@@ -110,8 +143,30 @@
                             @if($claim->status === 'draft')
                                 <form method="POST" action="{{ route('provider.claims.submit', $claim->id) }}">
                                     @csrf
-                                    <button class="w-full rounded-2xl bg-indigo-600 px-4 py-3 font-bold text-white hover:bg-indigo-700">
-                                        🚀 Submit Claim
+                                    <button type="submit" @disabled(!empty($healthProblems))
+                                            class="w-full rounded-2xl bg-indigo-600 px-4 py-3 font-bold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300">
+                                        {{ ($testMode ?? true) ? 'Send Claim (Test)' : 'Send Claim' }}
+                                    </button>
+                                </form>
+                            @elseif($claim->status === 'submitted')
+                                <p class="text-sm font-bold text-slate-700">Record the payer's answer:</p>
+                                <form method="POST" action="{{ route('provider.claims.markPaid', $claim->id) }}">
+                                    @csrf
+                                    <button type="submit" class="w-full rounded-2xl bg-emerald-600 px-4 py-3 font-bold text-white hover:bg-emerald-700">
+                                        Paid
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ route('provider.claims.markDenied', $claim->id) }}" class="space-y-2 rounded-2xl border border-rose-200 p-3">
+                                    @csrf
+                                    <label for="denial_reason" class="block text-xs font-bold text-slate-600">Denial reason</label>
+                                    <input type="text" id="denial_reason" name="denial_reason" maxlength="255"
+                                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                                           placeholder="Example: Coverage inactive">
+                                    <label for="payer_message" class="block text-xs font-bold text-slate-600">Payer's message (optional)</label>
+                                    <textarea id="payer_message" name="payer_message" rows="2" maxlength="2000"
+                                              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
+                                    <button type="submit" class="w-full rounded-2xl bg-rose-600 px-4 py-3 font-bold text-white hover:bg-rose-700">
+                                        Denied
                                     </button>
                                 </form>
                             @else

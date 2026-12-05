@@ -4,78 +4,35 @@ namespace App\Services;
 
 use App\Models\Claim;
 use Illuminate\Support\Str;
+use RuntimeException;
 
+/**
+ * Sends claims to insurance through a clearinghouse.
+ *
+ * TEST mode (default, config/billing.php): nothing leaves KassCare. The claim
+ * gets a TEST- number and is marked as a test, and the provider records the
+ * outcome by hand. No made-up "paid" or "denied" results.
+ *
+ * LIVE mode: turned on only after a real clearinghouse (Office Ally,
+ * Availity, Claim.MD …) is connected here, with a signed BAA.
+ */
 class ClearinghouseService
 {
+    public function isLive(): bool
+    {
+        return config('billing.clearinghouse_mode') === 'live';
+    }
+
     /**
-     * Submit a claim to the clearinghouse.
-     *
-     * For now this is a safe mock layer.
-     * Later we replace the inside with Availity / Waystar / Office Ally API.
+     * Submit a claim. Returns the tracking number.
      */
     public function submit(Claim $claim): string
     {
-        return 'MOCK-' . strtoupper(Str::random(12));
+        if ($this->isLive()) {
+            // Safety stop: live sending is not connected yet.
+            throw new RuntimeException('Live clearinghouse is not connected yet. Set CLEARINGHOUSE_MODE=test.');
+        }
+
+        return 'TEST-' . strtoupper(Str::random(10));
     }
-
-    /**
-     * Simulate clearinghouse response.
-     */
-public function simulateDecision(Claim $claim): array
-{
-    $denials = [
-        [
-            'reason' => 'ICD/CPT mismatch',
-            'message' => 'Submitted CPT code is not supported by diagnosis coding.',
-        ],
-        [
-            'reason' => 'Insufficient documentation',
-            'message' => 'Provider note lacks sufficient medical necessity documentation.',
-        ],
-        [
-            'reason' => 'Duplicate claim',
-            'message' => 'A similar claim was already submitted for this date of service.',
-        ],
-        [
-            'reason' => 'Invalid place of service',
-            'message' => 'POS code is not accepted for this payer type.',
-        ],
-        [
-            'reason' => 'Coverage inactive',
-            'message' => 'Patient insurance coverage inactive on service date.',
-        ],
-    ];
-
-    // 🔥 smarter approval logic
-    $score = 0;
-
-    if (!empty($claim->icd_codes)) {
-        $score += 1;
-    }
-
-    if (!empty($claim->cpt_code)) {
-        $score += 1;
-    }
-
-    if (!empty($claim->billing_notes)) {
-        $score += 1;
-    }
-
-    // good claims more likely to pass
-    if ($score >= 3 && rand(1, 100) <= 85) {
-        return [
-            'status' => 'paid',
-            'message' => 'Claim accepted and reimbursed by payer.',
-        ];
-    }
-
-    $denial = $denials[array_rand($denials)];
-
-    return [
-        'status' => 'denied',
-        'reason' => $denial['reason'],
-        'message' => $denial['message'],
-    ];
 }
-}
-

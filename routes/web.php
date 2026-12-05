@@ -609,7 +609,8 @@ Route::middleware('check.plan:provider_pro')->group(function () {
 
 });
   Route::get('coding-assistant/{note}', function ($noteId) {
-    $note = \App\Models\ProviderNote::with(['visit.client', 'client'])->findOrFail($noteId);
+    $note = \App\Models\ProviderNote::with(['visit.client', 'visit.facility', 'client'])->findOrFail($noteId);
+    abort_unless($note->isAccessibleBy(auth()->user()), 404);
 
     $text = strtolower(trim(
         ($note->chief_complaint ?? '') . ' ' .
@@ -688,21 +689,23 @@ Route::middleware('check.plan:provider_pro')->group(function () {
     $hasPlan = !empty($note->plan);
     $hasObjective = !empty($note->objective);
 
-    if ($noteLength > 1200 && $hasAssessment && $hasPlan && $hasObjective) {
-        $cpt = '99215';
-    } elseif ($noteLength > 500 && $hasAssessment && $hasPlan) {
-        $cpt = '99214';
-    } else {
-        $cpt = '99213';
-    }
+    // The visit level is chosen by the provider (medical decision making or
+    // time) on this screen. KassCare never picks it from note length.
+    $cpt = $note->codes()->where('type', 'cpt')->value('code');
 
-    $pos = '12';
+    // Place of service: the facility's saved setting, if any.
+    $pos = $note->visit?->facility?->place_of_service;
+
+    $existingClaim = \App\Models\Claim::where('provider_note_id', $note->id)
+        ->whereIn('status', ['draft', 'submitted', 'paid'])
+        ->first();
 
     return view('provider.coding-assistant', compact(
         'note',
         'icdSuggestions',
         'cpt',
         'pos',
+        'existingClaim',
         'documentationGaps',
         'documentationScore'
     ));

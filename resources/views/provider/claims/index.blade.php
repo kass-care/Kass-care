@@ -24,6 +24,13 @@
             </div>
         </div>
 
+        @if($testMode ?? true)
+            <div class="mb-6 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-amber-900">
+                <p class="font-bold">Test mode: claims are not sent to insurance yet.</p>
+                <p class="text-sm mt-1">You can create and check claims, and record results by hand. TEST claims are left out of the money totals below.</p>
+            </div>
+        @endif
+
         <!-- SUCCESS / ERROR -->
         @if(session('success'))
             <div class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-emerald-800">
@@ -41,14 +48,14 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
 
             <div class="bg-white rounded-2xl p-6 shadow border">
-                <p class="text-sm text-slate-500">Total Revenue</p>
+                <p class="text-sm text-slate-500">Paid</p>
                 <p class="text-2xl font-black text-emerald-600 mt-2">
                     ${{ number_format($totalPaid, 2) }}
                 </p>
             </div>
 
             <div class="bg-white rounded-2xl p-6 shadow border">
-                <p class="text-sm text-slate-500">Pending Claims</p>
+                <p class="text-sm text-slate-500">Waiting on Payer</p>
                 <p class="text-2xl font-black text-yellow-600 mt-2">
                     ${{ number_format($totalPending, 2) }}
                 </p>
@@ -108,7 +115,10 @@
                             <!-- EXTERNAL -->
                             <td class="px-5 py-4">
                                 <span class="rounded-xl bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
-                                    {{ $claim->external_id ?? 'Pending' }}
+                                    {{ $claim->external_id ?? 'Not sent yet' }}
+                                    @if($claim->is_test)
+                                        <span class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">TEST</span>
+                                    @endif
                                 </span>
                             </td>
 

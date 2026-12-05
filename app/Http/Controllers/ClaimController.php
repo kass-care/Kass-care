@@ -4,73 +4,102 @@ namespace App\Http\Controllers;
 
 use App\Models\Claim;
 use App\Models\ProviderNote;
+use App\Services\ClearinghouseService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class ClaimController extends Controller
 {
-public function index()
-{
-    $user = auth()->user();
-    abort_if(!$user, 403, 'Unauthorized.');
-      $claims = Claim::with(['client', 'visit', 'providerNote', 'facility'])
-    ->where('provider_id', $user->id)
-    ->latest()
-    ->get();
+    /**
+     * A claim this user is allowed to see, or a 404 (we don't even say it exists).
+     */
+    private function ownedClaim($id): Claim
+    {
+        return Claim::visibleTo(auth()->user())->findOrFail($id);
+    }
 
-    // 🔥 Revenue calculations
-    $totalPaid = Claim::where('status', 'paid')->sum('estimated_amount');
-    $totalPending = Claim::where('status', 'submitted')->sum('estimated_amount');
-    $totalDenied = Claim::where('status', 'denied')->sum('estimated_amount');
+    public function index()
+    {
+        $user = auth()->user();
+        abort_if(!$user, 403, 'Unauthorized.');
 
-    return view('provider.claims.index', compact(
-        'claims',
-        'totalPaid',
-        'totalPending',
-        'totalDenied'
-    ));
-}
+        $claims = Claim::with(['client', 'visit', 'providerNote', 'facility'])
+            ->visibleTo($user)
+            ->latest()
+            ->get();
+
+        // Money totals: ONLY this provider's own claims, real claims only (no TEST claims).
+        $real = Claim::visibleTo($user)->where('is_test', false);
+        $totalPaid = (clone $real)->where('status', 'paid')->sum('estimated_amount');
+        $totalPending = (clone $real)->where('status', 'submitted')->sum('estimated_amount');
+        $totalDenied = (clone $real)->where('status', 'denied')->sum('estimated_amount');
+
+        $testMode = ! app(ClearinghouseService::class)->isLive();
+
+        return view('provider.claims.index', compact(
+            'claims',
+            'totalPaid',
+            'totalPending',
+            'totalDenied',
+            'testMode'
+        ));
+    }
+
     public function show($id)
     {
         $user = auth()->user();
         abort_if(!$user, 403, 'Unauthorized.');
 
-        $claim = Claim::with(['client', 'visit', 'providerNote', 'facility'])
-            ->findOrFail($id);
+        $claim = $this->ownedClaim($id)->load(['client', 'visit', 'providerNote', 'facility']);
+        $healthProblems = $claim->healthProblems();
+        $testMode = ! app(ClearinghouseService::class)->isLive();
 
-        return view('provider.claims.show', compact('claim'));
+        return view('provider.claims.show', compact('claim', 'healthProblems', 'testMode'));
     }
 
-    public function store($noteId)
+    public function store(Request $request, $noteId)
     {
         $user = auth()->user();
         abort_if(!$user, 403, 'Unauthorized.');
 
-        $note = ProviderNote::with('visit.client')->findOrFail($noteId);
+        $note = ProviderNote::with('visit.client', 'visit.facility')->findOrFail($noteId);
+        abort_unless($note->isAccessibleBy($user), 404);
+
+        // One open claim per note: stops double billing the same visit.
+        $existing = Claim::where('provider_note_id', $note->id)
+            ->whereIn('status', ['draft', 'submitted', 'paid'])
+            ->first();
+        if ($existing) {
+            return redirect()
+                ->route('provider.claims.show', $existing->id)
+                ->with('error', 'This note already has a claim. Open it here instead of making a second one.');
+        }
+
+        $levels = array_keys(config('billing.mdm_levels'));
+        $places = array_keys(config('billing.places_of_service'));
+
+        $data = $request->validate([
+            'patient_type' => ['required', Rule::in(['new', 'established'])],
+            'mdm_level' => ['required', Rule::in($levels)],
+            'pos_code' => ['required', Rule::in($places)],
+            'icd_codes' => ['required', 'string', 'max:500'],
+        ], [
+            'mdm_level.required' => 'Choose the visit level (medical decision making). KassCare does not pick it for you.',
+            'pos_code.required' => 'Choose where the visit happened (place of service).',
+            'icd_codes.required' => 'Add at least one diagnosis (ICD-10) code.',
+        ]);
+
+        $cpt = config("billing.residence_visit_codes.{$data['patient_type']}.{$data['mdm_level']}");
+        $icdCodes = array_values(array_filter(array_map(
+            fn ($code) => strtoupper(trim($code)),
+            explode(',', $data['icd_codes'])
+        )));
 
         $visit = $note->visit;
-        $client = $visit?->client;
-        $coding = $this->suggestCodingFromNote($note);
-  $savedIcdCodes = $note->codes()
-    ->where('type', 'icd')
-    ->pluck('code')
-    ->values()
-    ->all();
+        $client = $visit?->client ?? $note->client;
 
-$savedCptCodes = $note->codes()
-    ->where('type', 'cpt')
-    ->pluck('code')
-    ->values()
-    ->all();    
-
-$selectedIcdCodes = request('icd_codes')
-    ? array_values(array_filter(array_map('trim', explode(',', request('icd_codes')))))
-    : (!empty($savedIcdCodes) ? $savedIcdCodes : $coding['icd_codes']);
-
-$selectedCptCode = !empty($savedCptCodes)
-    ? implode(', ', $savedCptCodes)
-    : (request('cpt_code') ?: $coding['cpt_code']);
-$selectedPosCode = request('pos_code') ?: $coding['pos_code'];
-        Claim::create([
+        $claim = Claim::create([
             'client_id' => $client?->id,
             'visit_id' => $visit?->id,
             'provider_note_id' => $note->id,
@@ -78,157 +107,92 @@ $selectedPosCode = request('pos_code') ?: $coding['pos_code'];
             'facility_id' => $visit?->facility_id,
             'claim_number' => 'CLM-' . strtoupper(Str::random(8)),
             'status' => 'draft',
-             'icd_codes' => $selectedIcdCodes,
-'cpt_code' => $selectedCptCode,
-'pos_code' => $selectedPosCode,
-            'billing_notes' => $coding['billing_notes'],
-            'estimated_amount' => $coding['estimated_amount'],
+            'icd_codes' => $icdCodes,
+            'cpt_code' => $cpt,
+            'pos_code' => $data['pos_code'],
+            'patient_type' => $data['patient_type'],
+            'mdm_level' => $data['mdm_level'],
+            'billing_notes' => 'Visit level chosen by the provider: '
+                . config("billing.mdm_levels.{$data['mdm_level']}") . ' medical decision making, '
+                . $data['patient_type'] . ' patient.',
+            'estimated_amount' => config("billing.fee_schedule.{$cpt}"),
         ]);
 
-        return back()->with('success', 'Claim generated successfully (Draft).');
-    }
-public function submit($id)
-{
-    $user = auth()->user();
-    abort_if(!$user, 403, 'Unauthorized.');
+        // Remember this facility's place of service for next time.
+        if ($visit?->facility && empty($visit->facility->place_of_service)) {
+            $visit->facility->forceFill(['place_of_service' => $data['pos_code']])->save();
+        }
 
-    $claim = Claim::findOrFail($id);
-
-    if ($claim->status !== 'draft') {
-        return back()->with('error', 'Only draft claims can be submitted.');
+        return redirect()
+            ->route('provider.claims.show', $claim->id)
+            ->with('success', 'Claim created as a draft. Check the Claim Health Check, then send it.');
     }
 
-    // 🔥 Send to clearinghouse (mock for now)
-    $service = app(\App\Services\ClearinghouseService::class);
+    public function submit($id)
+    {
+        $user = auth()->user();
+        abort_if(!$user, 403, 'Unauthorized.');
 
-    $externalId = $service->submit($claim);
+        $claim = $this->ownedClaim($id)->load('providerNote');
 
-    // mark as submitted
-    $claim->update([
-        'status' => 'submitted',
-        'submitted_at' => now(),
-        'external_id' => $externalId,
-    ]);
+        if ($claim->status !== 'draft') {
+            return back()->with('error', 'Only draft claims can be sent.');
+        }
 
-    // 🔥 simulate clearinghouse response (for now)
-    $result = $service->simulateDecision($claim);
+        $problems = $claim->healthProblems();
+        if (! empty($problems)) {
+            return back()->with('error', 'Fix these first: ' . implode(' ', $problems));
+        }
 
-    if ($result['status'] === 'paid') {
-      $claim->update([
-    'status' => 'denied',
-    'denied_at' => now(),
-    'denial_reason' => $result['reason'] ?? null,
-    'payer_message' => $result['message'] ?? null,
-]);
-    } else {
+        $service = app(ClearinghouseService::class);
+
         $claim->update([
-            'status' => 'denied',
-            'denied_at' => now(),
+            'status' => 'submitted',
+            'submitted_at' => now(),
+            'external_id' => $service->submit($claim),
+            'is_test' => ! $service->isLive(),
         ]);
-    }
 
-    return back()->with('success', 'Claim submitted via clearinghouse.');
-}
+        return back()->with('success', $service->isLive()
+            ? 'Claim sent to the clearinghouse.'
+            : 'TEST MODE: claim marked as sent, but it was NOT sent to insurance. Record the result by hand when you know it.');
+    }
 
     public function markPaid($id)
     {
         $user = auth()->user();
         abort_if(!$user, 403, 'Unauthorized.');
 
-        $claim = Claim::findOrFail($id);
+        $claim = $this->ownedClaim($id);
 
         $claim->update([
             'status' => 'paid',
             'paid_at' => now(),
+            'denial_reason' => null,
         ]);
 
         return back()->with('success', 'Claim marked as PAID.');
     }
 
-    public function markDenied($id)
+    public function markDenied(Request $request, $id)
     {
         $user = auth()->user();
         abort_if(!$user, 403, 'Unauthorized.');
 
-        $claim = Claim::findOrFail($id);
+        $claim = $this->ownedClaim($id);
+
+        $data = $request->validate([
+            'denial_reason' => ['nullable', 'string', 'max:255'],
+            'payer_message' => ['nullable', 'string', 'max:2000'],
+        ]);
 
         $claim->update([
             'status' => 'denied',
             'denied_at' => now(),
+            'denial_reason' => $data['denial_reason'] ?? null,
+            'payer_message' => $data['payer_message'] ?? null,
         ]);
 
         return back()->with('error', 'Claim marked as DENIED.');
-    }
-
-    private function suggestCodingFromNote(ProviderNote $note): array
-    {
-        $text = strtolower(trim(
-            ($note->chief_complaint ?? '') . ' ' .
-            ($note->subjective ?? '') . ' ' .
-            ($note->objective ?? '') . ' ' .
-            ($note->assessment ?? '') . ' ' .
-            ($note->plan ?? '') . ' ' .
-            ($note->note ?? '')
-        ));
-
-        $keywordMap = [
-            'copd' => 'J44.9',
-            'shortness of breath' => 'R06.02',
-            'sob' => 'R06.02',
-            'asthma' => 'J45.909',
-            'hypertension' => 'I10',
-            'high blood pressure' => 'I10',
-            'diabetes' => 'E11.9',
-            'abdominal pain' => 'R10.9',
-            'appendicitis' => 'K37',
-            'chest pain' => 'R07.9',
-            'cough' => 'R05.9',
-            'fever' => 'R50.9',
-            'fall' => 'W19.XXXA',
-            'weakness' => 'R53.1',
-            'dizziness' => 'R42',
-            'fatigue' => 'R53.83',
-            'confusion' => 'R41.0',
-            'pain' => 'R52',
-        ];
-
-        $icdCodes = [];
-
-        foreach ($keywordMap as $keyword => $code) {
-            if (str_contains($text, $keyword) && !in_array($code, $icdCodes, true)) {
-                $icdCodes[] = $code;
-            }
-        }
-
-        if (empty($icdCodes)) {
-            $icdCodes[] = 'Z00.00';
-        }
-
-        $noteLength = strlen($text);
-        $hasAssessment = !empty($note->assessment);
-        $hasPlan = !empty($note->plan);
-        $hasObjective = !empty($note->objective);
-
-        if ($noteLength > 1200 && $hasAssessment && $hasPlan && $hasObjective) {
-            $cptCode = '99215';
-            $amount = 225.00;
-            $complexity = 'High complexity provider visit suggested from detailed documentation.';
-        } elseif ($noteLength > 500 && $hasAssessment && $hasPlan) {
-            $cptCode = '99214';
-            $amount = 150.00;
-            $complexity = 'Moderate complexity provider visit suggested from documentation.';
-        } else {
-            $cptCode = '99213';
-            $amount = 95.00;
-            $complexity = 'Low complexity provider visit suggested from documentation.';
-        }
-
-        return [
-            'icd_codes' => $icdCodes,
-            'cpt_code' => $cptCode,
-            'pos_code' => '12',
-            'billing_notes' => 'Auto-generated coding suggestion from provider note. ' . $complexity,
-            'estimated_amount' => $amount,
-        ];
     }
 }

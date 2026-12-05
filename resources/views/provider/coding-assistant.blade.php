@@ -6,23 +6,25 @@
     $noteText = $note->note ?? '';
 
     $icdSuggestions = $icdSuggestions ?? [];
-    $cpt = $cpt ?? '99214';
-    $pos = $pos ?? '12';
+    $cpt = $cpt ?: null;
+    $pos = $pos ?: null;
+    $existingClaim = $existingClaim ?? null;
 
-    $cptLabel = match ($cpt) {
-        '99213' => 'Established patient visit — low complexity suggestion',
-        '99214' => 'Established patient visit — moderate complexity suggestion',
-        '99215' => 'Established patient visit — high complexity suggestion',
-        default => 'E/M level based on documentation complexity',
-    };
+    $residenceCodes = config('billing.residence_visit_codes');
+    $mdmLevels = config('billing.mdm_levels');
+    $placesOfService = config('billing.places_of_service');
 
-    $posLabel = match ($pos) {
-        '12' => 'Home / residence setting suggestion',
-        '13' => 'Assisted living facility suggestion',
-        '31' => 'Skilled nursing facility suggestion',
-        '32' => 'Nursing facility suggestion',
-        default => 'Place of service requires review',
-    };
+    // Plain label for a CPT code from the home/residence code table.
+    $cptLabel = 'Choose the visit level below';
+    foreach ($residenceCodes as $ptype => $levels) {
+        foreach ($levels as $lvl => $code) {
+            if ($code === $cpt) {
+                $cptLabel = ucfirst($ptype) . ' patient home/residence visit — ' . $mdmLevels[$lvl] . ' medical decision making';
+            }
+        }
+    }
+
+    $posLabel = $pos ? ($placesOfService[$pos] ?? 'Place of service requires review') : 'Choose where the visit happened';
 @endphp
 
 <div class="min-h-screen bg-slate-50 py-10">
@@ -38,50 +40,81 @@
                     <h1 class="text-3xl font-black">
                         Clinical Coding Assistant
                     </h1>
-                      <form method="POST" action="{{ route('provider.claims.generate', $note->id) }}">
-    @csrf
+                    @if ($existingClaim)
+                        <div class="mt-4 rounded-2xl bg-white/10 border border-white/20 p-4">
+                            <p class="text-sm font-bold text-white">This note already has a claim ({{ $existingClaim->claim_number }}).</p>
+                            <a href="{{ route('provider.claims.show', $existingClaim->id) }}"
+                               class="mt-3 inline-block rounded-xl bg-white px-5 py-3 text-sm font-bold text-indigo-800">
+                                Open the claim
+                            </a>
+                        </div>
+                    @else
+                    <form method="POST" action="{{ route('provider.claims.generate', $note->id) }}"
+                          class="mt-4 rounded-2xl bg-white/10 border border-white/20 p-4">
+                        @csrf
 
-        <form method="POST" action="{{ route('provider.claims.generate', $note->id) }}"
-      class="mt-4 rounded-2xl bg-white/10 border border-white/20 p-4">
-    @csrf
+                        <p class="text-sm font-bold text-white mb-1">Provider Final Coding Selection</p>
+                        <p class="text-xs text-indigo-100 mb-3">
+                            KassCare suggests diagnoses. <strong>You</strong> choose the visit level from your medical
+                            decision making (or total time). The app never picks it from note length.
+                        </p>
 
-    <p class="text-sm font-bold text-white mb-3">
-        Provider Final Coding Selection
-    </p>
+                        @if ($errors->any())
+                            <div class="mb-3 rounded-xl bg-red-100 px-3 py-2 text-sm text-red-800">
+                                @foreach ($errors->all() as $error)
+                                    <p>{{ $error }}</p>
+                                @endforeach
+                            </div>
+                        @endif
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div>
-            <label class="block text-xs font-bold text-indigo-100 mb-1">ICD-10 Codes</label>
-            <input type="text"
-                   name="icd_codes"
-                   value="{{ collect($icdSuggestions)->pluck('code')->implode(', ') }}"
-                   class="w-full rounded-xl border-0 px-3 py-2 text-sm text-slate-900"
-                   placeholder="Example: R06.02, J44.9">
-        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div class="md:col-span-2">
+                                <label for="icd_codes" class="block text-xs font-bold text-indigo-100 mb-1">Diagnosis codes (ICD-10), separated by commas</label>
+                                <input type="text" id="icd_codes" name="icd_codes"
+                                       value="{{ old('icd_codes', collect($icdSuggestions)->pluck('code')->implode(', ')) }}"
+                                       class="w-full rounded-xl border-0 px-3 py-2 text-sm text-slate-900"
+                                       placeholder="Example: I10, E11.9">
+                            </div>
 
-        <div>
-            <label class="block text-xs font-bold text-indigo-100 mb-1">CPT Code</label>
-            <input type="text"
-                   name="cpt_code"
-                   value="{{ $cpt }}"
-                   class="w-full rounded-xl border-0 px-3 py-2 text-sm text-slate-900"
-                   placeholder="99214">
-        </div>
+                            <div>
+                                <label for="patient_type" class="block text-xs font-bold text-indigo-100 mb-1">Patient</label>
+                                <select id="patient_type" name="patient_type" required
+                                        class="w-full rounded-xl border-0 px-3 py-2 text-sm text-slate-900">
+                                    <option value="established" @selected(old('patient_type', 'established') === 'established')>Established patient</option>
+                                    <option value="new" @selected(old('patient_type') === 'new')>New patient</option>
+                                </select>
+                            </div>
 
-        <div>
-            <label class="block text-xs font-bold text-indigo-100 mb-1">POS</label>
-            <input type="text"
-                   name="pos_code"
-                   value="{{ $pos }}"
-                   class="w-full rounded-xl border-0 px-3 py-2 text-sm text-slate-900"
-                   placeholder="12">
-        </div>
-    </div>
+                            <div>
+                                <label for="mdm_level" class="block text-xs font-bold text-indigo-100 mb-1">Visit level (medical decision making)</label>
+                                <select id="mdm_level" name="mdm_level" required
+                                        class="w-full rounded-xl border-0 px-3 py-2 text-sm text-slate-900">
+                                    <option value="">Choose…</option>
+                                    @foreach ($mdmLevels as $value => $label)
+                                        <option value="{{ $value }}" @selected(old('mdm_level') === $value)>
+                                            {{ $label }} — {{ $residenceCodes['established'][$value] }} / new {{ $residenceCodes['new'][$value] }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
 
-    <button class="mt-4 rounded-xl bg-emerald-500 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-600">
-        💰 Generate Claim
-    </button>
-</form>
+                            <div class="md:col-span-2">
+                                <label for="pos_code" class="block text-xs font-bold text-indigo-100 mb-1">Where the visit happened (place of service)</label>
+                                <select id="pos_code" name="pos_code" required
+                                        class="w-full rounded-xl border-0 px-3 py-2 text-sm text-slate-900">
+                                    <option value="">Choose…</option>
+                                    @foreach ($placesOfService as $code => $label)
+                                        <option value="{{ $code }}" @selected(old('pos_code', $pos) === (string) $code)>{{ $code }} — {{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="mt-4 rounded-xl bg-emerald-500 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-600">
+                            Create Draft Claim
+                        </button>
+                    </form>
+                    @endif
                     <p class="mt-2 text-indigo-100">
                         Suggested ICD-10, CPT/HCPCS, POS, and care-plan support for provider review.
                     </p>
@@ -112,27 +145,14 @@
         </div>
     </div>
 @php
-    $estimatedAmount = match ($cpt) {
-        '99215' => 225,
-        '99214' => 150,
-        '99213' => 95,
-        default => 75,
-    };
+    // Your own fee for this code (config/billing.php). Null = not set yet.
+    $estimatedAmount = $cpt ? config('billing.fee_schedule.' . $cpt) : null;
 
+    // The old "bill a higher level to earn more" box is switched off:
+    // the level must come from the care given, not from the money.
     $nextCpt = null;
     $nextAmount = null;
-
-    if ($cpt === '99213') {
-        $nextCpt = '99214';
-        $nextAmount = 150;
-    } elseif ($cpt === '99214') {
-        $nextCpt = '99215';
-        $nextAmount = 225;
-    }
-
-    $revenueOpportunity = $nextAmount
-        ? ($nextAmount - $estimatedAmount)
-        : 0;
+    $revenueOpportunity = 0;
 
     $confidenceLabel = ($documentationScore ?? 0) >= 85
         ? 'Strong'
@@ -184,16 +204,16 @@ $claimRiskLabel = match (true) {
             <p class="text-xs uppercase font-bold text-emerald-600">Suggested Revenue</p>
             <h2 class="mt-1 text-xl font-black text-slate-900">Estimated Claim Value</h2>
             <p class="mt-1 text-sm text-slate-600">
-                Based on suggested E/M CPT level and documentation readiness.
+                From your fee schedule for the visit code you choose.
             </p>
         </div>
 
         <div class="text-right">
             <p class="text-4xl font-black text-emerald-700">
-                ${{ number_format($estimatedAmount, 2) }}
+                {{ $estimatedAmount !== null ? '$' . number_format($estimatedAmount, 2) : 'Set fee' }}
             </p>
             <p class="mt-1 text-sm font-bold text-slate-500">
-                CPT {{ $cpt }}
+                CPT {{ $cpt ?? 'not chosen yet' }}
             </p>
         </div>
     </div>

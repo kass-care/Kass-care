@@ -134,4 +134,23 @@ public function providerFacilities()
 
         return $linked < $this->providerFacilityLimit();
     }
+
+    /**
+     * Facilities this provider works at: linked in facility_provider, or set
+     * as the facility's provider on older facilities.
+     */
+    public function linkedFacilityIds(): array
+    {
+        $ids = \Illuminate\Support\Facades\DB::table('facility_provider')
+            ->where('provider_id', $this->id)
+            ->pluck('facility_id');
+
+        if (\Illuminate\Support\Facades\Schema::hasColumn('facilities', 'provider_id')) {
+            $ids = $ids->merge(
+                \Illuminate\Support\Facades\DB::table('facilities')->where('provider_id', $this->id)->pluck('id')
+            );
+        }
+
+        return $ids->map(fn ($id) => (int) $id)->unique()->values()->all();
+    }
 }

@@ -18,6 +18,7 @@ class ProviderNoteController extends Controller
         $facilityId = session('facility_id') ?? ($user->facility_id ?? null);
 
         $notes = ProviderNote::with(['visit.client', 'visit.caregiver'])
+            ->visibleTo($user)
             ->when($facilityId, function ($query) use ($facilityId) {
                 $query->whereHas('visit', function ($visitQuery) use ($facilityId) {
                     $visitQuery->where('facility_id', $facilityId);
@@ -187,6 +188,7 @@ public function show(ProviderNote $providerNote)
 {
     $user = auth()->user();
     abort_if(!$user, 403, 'Unauthorized.');
+    abort_unless($providerNote->canBeViewedBy($user), 404);
 
     $providerNote->load(['visit.client', 'visit.caregiver']);
 
@@ -226,6 +228,7 @@ public function edit(ProviderNote $providerNote)
 {
     $user = auth()->user();
     abort_if(!$user, 403, 'Unauthorized.');
+    abort_unless($providerNote->isAccessibleBy($user), 404);
 
     $providerNote->load(['visit.client', 'visit.caregiver']);
 
@@ -241,6 +244,7 @@ public function edit(ProviderNote $providerNote)
     {
         $user = auth()->user();
         abort_if(!$user, 403, 'Unauthorized.');
+        abort_unless($providerNote->isAccessibleBy($user), 404);
 
         $providerNote->load(['visit.client']);
 
@@ -338,6 +342,8 @@ $providerNote->update([
     }
 public function saveCodes(Request $request, \App\Models\ProviderNote $providerNote)
 {
+    abort_unless($providerNote->isAccessibleBy(auth()->user()), 404);
+
     $data = $request->validate([
         'icd' => ['nullable', 'array'],
         'icd.*' => ['string'],
@@ -369,6 +375,11 @@ public function saveCodes(Request $request, \App\Models\ProviderNote $providerNo
 public function previous($visitId)
 {
     $visit = \App\Models\Visit::findOrFail($visitId);
+
+    $user = auth()->user();
+    $linked = $user && ($user->role === 'super_admin'
+        || in_array((int) $visit->facility_id, $user->linkedFacilityIds(), true));
+    abort_unless($linked, 404);
 
     $notes = \App\Models\ProviderNote::with('visit')
         ->where('client_id', $visit->client_id)
