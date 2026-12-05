@@ -12,6 +12,10 @@ class ProviderRegisterController extends Controller
 {
     public function store(Request $request)
     {
+        if ($reason = \App\Support\SpamGuard::check($request, ['name'])) {
+            return \App\Support\SpamGuard::reject($request, $reason);
+        }
+
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],

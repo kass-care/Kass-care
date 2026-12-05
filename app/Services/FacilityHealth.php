@@ -77,6 +77,11 @@ class FacilityHealth
         $issues = [];
         $status = $facility->subscription_status ?? 'inactive';
 
+        if (\App\Support\SpamGuard::looksLikeSpamText($facility->name)
+            || \App\Support\SpamGuard::looksLikeSpamText($facility->contact_person)) {
+            $issues[] = ['level' => 'red', 'text' => 'Looks like a FAKE sign-up by a spam robot (web link in the name). Delete it.'];
+        }
+
         if ($facility->is_active === false) {
             $issues[] = ['level' => 'red', 'text' => 'Facility is switched off.'];
         }

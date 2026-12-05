@@ -31,6 +31,10 @@ class FacilityOnboardingController extends Controller
             ],
         ];
 
+        if ($reason = \App\Support\SpamGuard::check($request, ['facility_name', 'admin_name', 'facility_email'])) {
+            return \App\Support\SpamGuard::reject($request, $reason);
+        }
+
         $request->validate([
             'facility_name' => ['required', 'string', 'max:255'],
             'facility_email' => ['nullable', 'email', 'max:255'],
@@ -84,9 +88,10 @@ class FacilityOnboardingController extends Controller
                 ->with('success', 'Facility created successfully. Please activate your $79/month facility subscription to continue onboarding.');
         } catch (\Throwable $e) {
             DB::rollBack();
+            report($e);
 
             return back()->withInput()->withErrors([
-                'error' => 'Facility registration failed: ' . $e->getMessage(),
+                'error' => 'Facility registration failed. Please try again or contact KassCare support.',
             ]);
         }
     }

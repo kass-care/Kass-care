@@ -72,6 +72,7 @@
 
             <form method="POST" action="{{ route('register-provider.store') }}" class="space-y-4">
                 @csrf
+                @include('partials.spam-guard')
 
 
                 <input

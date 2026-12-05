@@ -45,6 +45,7 @@ class SuperAdminSupportController extends Controller
             ->get();
 
         $canSwitchOff = Schema::hasColumn('facilities', 'is_active');
+        $isEmpty = app(\App\Services\SpamFacilities::class)->isEmpty($facility);
 
         return view('admin.support.show', compact(
             'facility',
@@ -53,7 +54,8 @@ class SuperAdminSupportController extends Controller
             'linkedProviders',
             'otherProviders',
             'logs',
-            'canSwitchOff'
+            'canSwitchOff',
+            'isEmpty'
         ));
     }
 
@@ -192,6 +194,24 @@ class SuperAdminSupportController extends Controller
         }
 
         return back()->with('success', "{$provider->name} is no longer linked to {$facility->name}.");
+    }
+
+    /**
+     * Delete a fake/empty sign-up. Only works when the facility has no
+     * patients and no visits, so real facilities can never be removed here.
+     */
+    public function deleteEmpty(Request $request, Facility $facility, \App\Services\SpamFacilities $spam)
+    {
+        $request->validate(['confirm' => ['required', 'in:DELETE']], [
+            'confirm.in' => 'Type DELETE in capitals to confirm.',
+            'confirm.required' => 'Type DELETE in capitals to confirm.',
+        ]);
+
+        if ($problem = $spam->deleteIfSafe($facility, 'deleted by super admin from Facility Support')) {
+            return back()->with('error', "Not deleted: {$problem}.");
+        }
+
+        return redirect()->route('admin.dashboard')->with('success', 'The empty sign-up was deleted.');
     }
 
     /**

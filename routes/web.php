@@ -71,6 +71,7 @@ Route::get('/register-facility', [FacilityOnboardingController::class, 'create']
     ->name('register-facility');
 
 Route::post('/register-facility', [FacilityOnboardingController::class, 'store'])
+    ->middleware('throttle:10,60')
     ->name('register-facility.store');
 
 Route::view('/terms', 'legal.terms')->name('terms');
@@ -272,6 +273,7 @@ Route::middleware(['auth', 'role:super_admin'])
         Route::post('/support/{facility}/providers', [\App\Http\Controllers\SuperAdminSupportController::class, 'linkProvider'])->name('support.link-provider');
         Route::delete('/support/{facility}/providers/{provider}', [\App\Http\Controllers\SuperAdminSupportController::class, 'unlinkProvider'])->name('support.unlink-provider');
         Route::post('/support/{facility}/notes', [\App\Http\Controllers\SuperAdminSupportController::class, 'addNote'])->name('support.note');
+        Route::delete('/support/{facility}', [\App\Http\Controllers\SuperAdminSupportController::class, 'deleteEmpty'])->name('support.delete-empty');
     });
 
 /*
@@ -971,6 +973,7 @@ Route::get('/register-provider', function () {
 })->name('register-provider');
 
 Route::post('/register-provider', [\App\Http\Controllers\Auth\ProviderRegisterController::class, 'store'])
+    ->middleware('throttle:10,60')
     ->name('register-provider.store');
 
 /* KASSCare Pro features (family portal, credentials) */

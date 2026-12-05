@@ -23,6 +23,7 @@
         'provider_linked' => 'Provider linked',
         'provider_unlinked' => 'Provider unlinked',
         'note' => 'Note',
+        'facility_deleted' => 'Sign-up deleted',
     ];
     $input = 'w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-ink focus:border-teal-kc focus:outline-none focus:ring-2 focus:ring-teal-soft';
     $lbl = 'block text-sm font-bold text-ink mb-1';
@@ -241,6 +242,22 @@
                                 class="w-full rounded-xl px-4 py-2.5 text-sm font-bold text-white {{ $facility->is_active === false ? 'bg-teal-kc hover:bg-teal-deep' : 'bg-coral hover:opacity-90' }}">
                             {{ $facility->is_active === false ? 'Switch on' : 'Switch off' }}
                         </button>
+                    </form>
+                </section>
+            @endif
+
+            @if($isEmpty)
+                <section class="rounded-2xl border border-coral/30 bg-coral-soft p-6" aria-labelledby="delete-title">
+                    <h3 id="delete-title" class="font-display text-lg font-bold text-coral">Delete this empty sign-up</h3>
+                    <p class="mt-1 text-sm text-ink/80">For fake or test sign-ups. Allowed only because this facility has no patients and no visits. Its admin and caregiver logins are deleted too. This cannot be undone.</p>
+                    <form method="POST" action="{{ route('admin.support.delete-empty', $facility) }}" class="mt-4 space-y-3">
+                        @csrf
+                        @method('DELETE')
+                        <div>
+                            <label for="confirm" class="{{ $lbl }}">Type DELETE to confirm</label>
+                            <input id="confirm" name="confirm" type="text" required autocomplete="off" class="{{ $input }}">
+                        </div>
+                        <button type="submit" class="w-full rounded-xl bg-coral px-4 py-2.5 text-sm font-bold text-white hover:opacity-90">Delete sign-up</button>
                     </form>
                 </section>
             @endif

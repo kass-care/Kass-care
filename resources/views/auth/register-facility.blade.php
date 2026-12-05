@@ -67,6 +67,7 @@
 
             <form method="POST" action="{{ route('register-facility.store') }}" class="space-y-4">
                 @csrf
+                @include('partials.spam-guard')
 
                 <input type="hidden" name="plan" value="facility">
 
