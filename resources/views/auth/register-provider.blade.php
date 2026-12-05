@@ -39,12 +39,23 @@
             <div class="mt-8 space-y-4">
                 <div class="rounded-2xl bg-white/5 border border-white/10 p-4">
                     <h3 class="text-lg font-bold text-white">What you get</h3>
-                    <ul class="mt-3 space-y-2 text-sm text-slate-300">
-                        <li>• Provider dashboard</li>
-                        <li>• Clinical notes & coding</li>
-                        <li>• Claims generation</li>
-                        <li>• Multi-facility workflow</li>
-                    </ul>
+                    {{-- Shows the list for the plan picked on the right (from config/plans.php) --}}
+                    <p id="plan-features-empty" class="mt-3 text-sm text-slate-300">
+                        Pick Provider Solo or Provider Pro to see what is included.
+                    </p>
+                    @foreach (['provider_solo', 'provider_pro'] as $planKey)
+                        <div data-plan-features="{{ $planKey }}" class="hidden mt-3">
+                            <p class="text-sm font-semibold text-white">
+                                {{ config("plans.$planKey.name") }} — {{ config("plans.$planKey.price_label") }}
+                            </p>
+                            <ul class="mt-2 space-y-2 text-sm text-slate-300">
+                                @foreach (config("plans.$planKey.features", []) as $feature)
+                                    <li>• {{ $feature }}</li>
+                                @endforeach
+                                <li>• 30-day free trial</li>
+                            </ul>
+                        </div>
+                    @endforeach
                 </div>
             </div>
         </div>
@@ -139,5 +150,21 @@
     </div>
 </div>
 
+<script>
+    // Swap the "What you get" list when the provider changes plan.
+    (function () {
+        var select = document.querySelector('select[name="plan"]');
+        if (!select) return;
+        function show() {
+            var chosen = select.value;
+            document.querySelectorAll('[data-plan-features]').forEach(function (box) {
+                box.classList.toggle('hidden', box.getAttribute('data-plan-features') !== chosen);
+            });
+            document.getElementById('plan-features-empty').classList.toggle('hidden', chosen !== '');
+        }
+        select.addEventListener('change', show);
+        show();
+    })();
+</script>
 </body>
 </html>
