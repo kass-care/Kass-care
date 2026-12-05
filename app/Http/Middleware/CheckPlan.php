@@ -23,8 +23,14 @@ class CheckPlan
         $userPlan = $user->plan ?? null;
 
         if (!$userPlan || !in_array($userPlan, $allowedPlans)) {
+            // Friendly upgrade message: name the plan that unlocks this.
+            $needed = config('plans.' . ($allowedPlans[0] ?? ''), [])['name'] ?? null;
+            $message = $needed
+                ? "This feature is part of the {$needed} plan. Upgrade in Billing to unlock it."
+                : 'Your current plan does not allow access to this feature.';
+
             return redirect()->route('billing.notice')
-                ->with('error', 'Your current plan does not allow access to this feature.');
+                ->with('error', $message);
         }
 
         return $next($request);

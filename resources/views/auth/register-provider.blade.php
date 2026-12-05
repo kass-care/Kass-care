@@ -84,8 +84,8 @@
                         class="w-full rounded-2xl border border-slate-700 bg-slate-800 px-4 py-3"
                         required>
                     <option value="">Select Provider Plan</option>
-                    <option value="provider_solo">Provider Solo — $99/month</option>
-                    <option value="provider_pro">Provider Pro — $199/month</option>
+                    <option value="provider_solo" @selected(old('plan', request('plan')) === 'provider_solo')>Provider Solo — $99/month</option>
+                    <option value="provider_pro" @selected(old('plan', request('plan')) === 'provider_pro')>Provider Pro — $199/month</option>
                 </select>
 
                 <input

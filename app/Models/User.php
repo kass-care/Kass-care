@@ -101,4 +101,37 @@ public function providerFacilities()
     return $this->belongsToMany(\App\Models\Facility::class, 'facility_provider', 'provider_id', 'facility_id')
         ->withTimestamps();
 }
+
+    /**
+     * The plan's name and settings from config/plans.php (null if no plan).
+     */
+    public function planConfig(): ?array
+    {
+        return $this->plan ? config('plans.' . $this->plan) : null;
+    }
+
+    /**
+     * How many facilities this provider may be linked to.
+     * Comes from the plan, so changing config/plans.php changes the rule.
+     */
+    public function providerFacilityLimit(): int
+    {
+        return (int) ($this->planConfig()['facility_limit'] ?? 1);
+    }
+
+    /**
+     * Can this provider be linked to one more facility?
+     */
+    public function canAddProviderFacility(): bool
+    {
+        if ($this->role === 'super_admin') {
+            return true;
+        }
+
+        $linked = \Illuminate\Support\Facades\DB::table('facility_provider')
+            ->where('provider_id', $this->id)
+            ->count();
+
+        return $linked < $this->providerFacilityLimit();
+    }
 }

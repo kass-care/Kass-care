@@ -1,38 +1,51 @@
 @extends('layouts.app')
 
 @section('content')
+@php
+    // Active/trialing users land here only when a feature needs a bigger plan.
+    $isUpgrade = in_array($user->subscription_status ?? 'inactive', ['active', 'trialing'], true);
+    $currentPlanName = config('plans.' . ($user->plan ?? ''), [])['name'] ?? 'No plan';
+@endphp
 <div class="max-w-3xl mx-auto py-12 px-4">
-    <div class="bg-white border border-red-100 rounded-2xl shadow-sm overflow-hidden">
-        <div class="px-8 py-8 bg-gradient-to-r from-red-50 via-white to-indigo-50 border-b border-gray-100">
-            <div class="text-xs uppercase tracking-[0.25em] text-red-500 font-semibold mb-3">
-                KASS Care Billing Guard
+    <div class="bg-white border {{ $isUpgrade ? 'border-indigo-100' : 'border-red-100' }} rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-8 py-8 bg-gradient-to-r {{ $isUpgrade ? 'from-indigo-50' : 'from-red-50' }} via-white to-indigo-50 border-b border-gray-100">
+            <div class="text-xs uppercase tracking-[0.25em] {{ $isUpgrade ? 'text-indigo-600' : 'text-red-500' }} font-semibold mb-3">
+                KASS Care Billing
             </div>
 
             <h1 class="text-3xl font-bold text-gray-900 mb-3">
-                Subscription Required
+                {{ $isUpgrade ? 'Upgrade to Unlock This' : 'Subscription Required' }}
             </h1>
 
+            @if (session('error'))
+                <p class="text-gray-800 font-medium max-w-2xl mb-2">{{ session('error') }}</p>
+            @endif
+
             <p class="text-gray-600 max-w-2xl">
-                Your facility does not currently have an active subscription.
-                Please activate billing to continue using protected Kass Care SaaS features.
+                @if ($isUpgrade)
+                    You are on the {{ $currentPlanName }} plan. This feature needs a higher plan.
+                @else
+                    Your account does not currently have an active subscription.
+                    Please activate billing to continue using protected KassCare features.
+                @endif
             </p>
         </div>
 
         <div class="px-8 py-8">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
                 <div class="rounded-xl border border-gray-200 bg-gray-50 p-4">
-                    <div class="text-xs uppercase tracking-wide text-gray-500 mb-2">Status</div>
-                    <div class="text-lg font-semibold text-red-600">Inactive</div>
+                    <div class="text-xs uppercase tracking-wide text-gray-500 mb-2">Current Plan</div>
+                    <div class="text-lg font-semibold {{ $isUpgrade ? 'text-gray-900' : 'text-red-600' }}">{{ $isUpgrade ? $currentPlanName : 'Inactive' }}</div>
                 </div>
 
                 <div class="rounded-xl border border-gray-200 bg-gray-50 p-4">
                     <div class="text-xs uppercase tracking-wide text-gray-500 mb-2">Access</div>
-                    <div class="text-lg font-semibold text-gray-900">Restricted</div>
+                    <div class="text-lg font-semibold text-gray-900">{{ $isUpgrade ? 'Limited by plan' : 'Restricted' }}</div>
                 </div>
 
                 <div class="rounded-xl border border-gray-200 bg-gray-50 p-4">
                     <div class="text-xs uppercase tracking-wide text-gray-500 mb-2">Next Step</div>
-                    <div class="text-lg font-semibold text-indigo-600">Activate Billing</div>
+                    <div class="text-lg font-semibold text-indigo-600">{{ $isUpgrade ? 'Upgrade Plan' : 'Activate Billing' }}</div>
                 </div>
             </div>
 

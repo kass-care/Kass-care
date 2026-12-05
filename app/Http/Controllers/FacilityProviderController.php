@@ -73,6 +73,10 @@ class FacilityProviderController extends Controller
             $provider = User::where('role', 'provider')
                 ->findOrFail($request->provider_id);
 
+            if ($blocked = $this->planLimitBlock($facility->id, $provider)) {
+                return $blocked;
+            }
+
             $this->linkProviderToFacility($facility->id, $provider->id);
 
             return redirect()
@@ -100,6 +104,10 @@ class FacilityProviderController extends Controller
                     ->with('error', 'Provider not found. Ask the provider to register first at /register-provider, then link them here.');
             }
 
+            if ($blocked = $this->planLimitBlock($facility->id, $provider)) {
+                return $blocked;
+            }
+
             $this->linkProviderToFacility($facility->id, $provider->id);
 
             return redirect()
@@ -112,6 +120,31 @@ class FacilityProviderController extends Controller
             ->withErrors([
                 'provider' => 'Please select a provider or enter a provider email.',
             ]);
+    }
+
+    /**
+     * The plan "doorman": stop the link if the provider's plan has no room
+     * for another facility. Returns a redirect to stop, or null to allow.
+     */
+    private function planLimitBlock(int $facilityId, User $provider)
+    {
+        $alreadyLinked = DB::table('facility_provider')
+            ->where('facility_id', $facilityId)
+            ->where('provider_id', $provider->id)
+            ->exists();
+
+        if ($alreadyLinked || $provider->canAddProviderFacility()) {
+            return null;
+        }
+
+        $planName = $provider->planConfig()['name'] ?? 'current';
+        $limit = $provider->providerFacilityLimit();
+
+        return redirect()
+            ->route('providers.index')
+            ->with('error', "{$provider->name}'s {$planName} plan covers {$limit} "
+                . ($limit === 1 ? 'facility' : 'facilities')
+                . ". Ask them to upgrade to Provider Pro in KassCare billing, then link them again.");
     }
 
     private function linkProviderToFacility(int $facilityId, int $providerId): void

@@ -12,46 +12,8 @@ class BillingController extends Controller
      */
     protected function plans(): array
     {
-        return [
-            'facility' => [
-                'name' => 'Facility',
-                'price_id' => env('STRIPE_PRICE_FACILITY'),
-                'price_label' => '$79/month',
-                'facility_limit' => 1,
-                'features' => [
-                    'Clients and caregivers',
-                    'Visits and care logs',
-                    'Alerts and compliance',
-                    'Facility dashboard',
-                ],
-            ],
-
-            'provider_solo' => [
-                'name' => 'Provider Solo',
-                'price_id' => env('STRIPE_PRICE_PROVIDER_SOLO'),
-                'price_label' => '$99/month',
-                'facility_limit' => 1,
-                'features' => [
-                    'Provider notes',
-                    'Clinical coding assistant',
-                    'Claims generation',
-                    'Provider dashboard',
-                ],
-            ],
-
-            'provider_pro' => [
-                'name' => 'Provider Pro',
-                'price_id' => env('STRIPE_PRICE_PROVIDER_PRO'),
-                'price_label' => '$199/month',
-                'facility_limit' => 10,
-                'features' => [
-                    'Everything in Provider Solo',
-                    'Claims intelligence',
-                    'Revenue dashboard',
-                    'Multi-facility provider workflow',
-                ],
-            ],
-        ];
+        // All plans live in config/plans.php (one source of truth).
+        return config('plans');
     }
 
     /**
