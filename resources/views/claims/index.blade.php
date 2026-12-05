@@ -14,7 +14,7 @@
             <p class="text-sm text-gray-500 mt-1">Track insurance claims, payments, balances, and follow-up status.</p>
         </div>
 
-        <a href="{{ route('claims.create') }}"
+        <a href="{{ route('admin.claims.create') }}"
            class="inline-flex items-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700">
             New Claim
         </a>
@@ -131,12 +131,12 @@
 
                             <td class="px-4 py-4">
                                 <div class="flex items-center justify-end gap-3 text-sm">
-                                    <a href="{{ route('claims.edit', $claim->id) }}"
+                                    <a href="{{ route('admin.claims.edit', $claim->id) }}"
                                        class="font-medium text-indigo-600 hover:text-indigo-800">
                                         Edit
                                     </a>
 
-                                    <form method="POST" action="{{ route('claims.destroy', $claim->id) }}">
+                                    <form method="POST" action="{{ route('admin.claims.destroy', $claim->id) }}">
                                         @csrf
                                         @method('DELETE')
 

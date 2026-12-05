@@ -2,49 +2,42 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AuditLog;
+use App\Models\Activity;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
+/**
+ * Activity log for the super admin: who did what, when.
+ * Reads the same table App\Support\AuditLogger writes to.
+ */
 class AdminActivityController extends Controller
 {
     public function index(Request $request): View
     {
         $search = trim((string) $request->get('search'));
 
-        $baseQuery = AuditLog::query();
+        $query = Activity::query();
 
         if ($search !== '') {
-            $baseQuery->where(function ($q) use ($search) {
-                $q->whereLike('user_name', "%{$search}%")
-                    ->orWhereLike('user_role', "%{$search}%")
-                    ->orWhereLike('action', "%{$search}%")
-                    ->orWhereLike('client_name', "%{$search}%")
-                    ->orWhereLike('ip_address', "%{$search}%")
-                    ->orWhereLike('description', "%{$search}%");
+            $query->where(function ($q) use ($search) {
+                $q->where('user_name', 'like', "%{$search}%")
+                    ->orWhere('user_role', 'like', "%{$search}%")
+                    ->orWhere('action', 'like', "%{$search}%")
+                    ->orWhere('client_name', 'like', "%{$search}%")
+                    ->orWhere('ip_address', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
             });
         }
 
-        $logs = (clone $baseQuery)
-            ->latest()
-            ->paginate(20)
-            ->withQueryString();
+        $activities = $query->latest()->paginate(20)->withQueryString();
 
-        $totalLogs = AuditLog::count();
+        $stats = [
+            'total' => Activity::count(),
+            'today' => Activity::whereDate('created_at', now()->toDateString())->count(),
+            'admins' => Activity::whereIn('user_role', ['admin', 'super_admin'])->count(),
+            'providers' => Activity::where('user_role', 'provider')->count(),
+        ];
 
-        $todayLogs = AuditLog::whereDate('created_at', now()->toDateString())->count();
-
-        $adminActions = AuditLog::whereIn('user_role', ['admin', 'super_admin'])->count();
-
-        $providerActions = AuditLog::where('user_role', 'provider')->count();
-
-        return view('admin.activity.index', compact(
-            'logs',
-            'search',
-            'totalLogs',
-            'todayLogs',
-            'adminActions',
-            'providerActions'
-        ));
+        return view('admin.activity.index', compact('activities', 'stats', 'search'));
     }
 }

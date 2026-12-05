@@ -17,7 +17,7 @@ Back to Claims
 
 </div>
 
-<form method="POST" action="{{ route('claims.update',$claim->id) }}" class="space-y-6">
+<form method="POST" action="{{ route('admin.claims.update',$claim->id) }}" class="space-y-6">
 
 @csrf
 @method('PUT')

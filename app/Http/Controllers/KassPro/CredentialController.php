@@ -17,7 +17,15 @@ class CredentialController extends Controller
     {
         $user = auth()->user();
         $id = session('facility_id') ?? $user->facility_id;
-        abort_if(!$id, 403, 'Choose a facility first.');
+        if (!$id) {
+            if (auth()->user()?->role === 'super_admin') {
+                throw new \Illuminate\Http\Exceptions\HttpResponseException(
+                    redirect()->route('admin.facilities.index')
+                        ->with('error', 'Choose a facility first: press "Enter" (or "Open as this facility") on the facility you want to work in.')
+                );
+            }
+            abort(403, 'Choose a facility first.');
+        }
 
         return (int) $id;
     }
