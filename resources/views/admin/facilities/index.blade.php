@@ -64,10 +64,15 @@
 <form method="POST" action="{{ route('select.facility', $facility->id) }}">
     @csrf
     <button type="submit"
-        class="bg-indigo-600 text-white px-3 py-1 rounded hover:bg-indigo-700 text-sm">
+        class="bg-[#0f2e33] text-white px-3 py-1 rounded hover:bg-[#173f45] text-sm">
         Enter
     </button>
 </form>
+
+<a href="{{ route('admin.support.show', $facility) }}"
+   class="bg-[#0e7c6b] text-white px-3 py-1 rounded hover:bg-[#0a5e52] text-sm font-bold">
+    Support
+</a>
 
 <a href="{{ route('admin.facilities.show', $facility) }}"
    class="bg-gray-500 text-white px-3 py-1 rounded hover:bg-gray-600 text-sm">

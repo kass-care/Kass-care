@@ -3,331 +3,185 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ config('app.name', 'KASSCare') }} - Super Admin</title>
+    <title>@yield('page_title', 'Command Center') · {{ config('app.name', 'KASSCare') }} Super Admin</title>
+
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link href="https://fonts.bunny.net/css?family=atkinson-hyperlegible:400,700|bricolage-grotesque:600,700&display=swap" rel="stylesheet">
+
     <script src="https://cdn.tailwindcss.com"></script>
-
+    <script>
+        // KassCare palette, same as the rest of the app (public/css/kasscare-theme.css)
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        ink: { DEFAULT: '#0f2e33', 2: '#173f45', 3: '#22545b' },
+                        teal: { kc: '#0e7c6b', deep: '#0a5e52', soft: '#cfe7df', mint: '#e3f1ec' },
+                        paper: '#f5f8f7',
+                        line: '#dce6e3',
+                        muted: '#5b6f72',
+                        coral: { DEFAULT: '#c2412d', soft: '#fbe6e2' },
+                        amber: { kc: '#94610f', soft: '#fbf1dc' },
+                    },
+                    fontFamily: {
+                        sans: ['"Atkinson Hyperlegible"', 'system-ui', 'sans-serif'],
+                        display: ['"Bricolage Grotesque"', '"Atkinson Hyperlegible"', 'system-ui', 'sans-serif'],
+                    },
+                },
+            },
+        };
+    </script>
     <style>
-        @keyframes rotateGlobe {
-            from { transform: rotate(0deg); }
-            to   { transform: rotate(360deg); }
-        }
-
-        @keyframes sparklePulse {
-            0%, 100% {
-                transform: scale(1);
-                opacity: 0.85;
-                filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.35));
-            }
-            50% {
-                transform: scale(1.18);
-                opacity: 1;
-                filter: drop-shadow(0 0 14px rgba(250, 204, 21, 0.7));
-            }
-        }
-
-        @keyframes signalPulse {
-            0%, 100% {
-                transform: scale(1);
-                opacity: 1;
-                box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.35);
-            }
-            50% {
-                transform: scale(1.1);
-                opacity: 0.9;
-                box-shadow: 0 0 0 8px rgba(74, 222, 128, 0);
-            }
-        }
-
-        .admin-globe-spin {
-            animation: rotateGlobe 10s linear infinite;
-            transform-origin: center;
-        }
-
-        .admin-sparkle {
-            animation: sparklePulse 1.8s ease-in-out infinite;
-        }
-
-        .admin-signal {
-            animation: signalPulse 1.8s ease-in-out infinite;
-        }
-
-        .admin-sidebar-scroll::-webkit-scrollbar {
-            width: 8px;
-        }
-
-        .admin-sidebar-scroll::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        .admin-sidebar-scroll::-webkit-scrollbar-thumb {
-            background: rgba(148, 163, 184, 0.22);
-            border-radius: 9999px;
-        }
+        .sa-scroll::-webkit-scrollbar { width: 6px; }
+        .sa-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 9999px; }
     </style>
 </head>
-<body class="bg-slate-100 text-slate-900">
-    <div class="min-h-screen flex">
+<body class="bg-paper font-sans text-ink antialiased">
+@php
+    // Menu: [label, route name, active pattern, icon path]
+    $saMenu = [
+        'Overview' => [
+            ['Command Center', 'admin.dashboard', 'admin.dashboard', 'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10'],
+            ['Audit Logs', 'admin.audit.index', 'admin.audit.*', 'M9 5h10M9 12h10M9 19h10M4 5h.01M4 12h.01M4 19h.01'],
+            ['Billing', 'billing.index', 'billing.*', 'M3 7h18v10H3zM3 11h18'],
+        ],
+        'Operations' => [
+            ['Facilities', 'admin.facilities.index', 'admin.facilities.*|admin.support.*', 'M4 21V7l8-4 8 4v14M9 21v-6h6v6'],
+            ['Providers', 'admin.providers.index', 'admin.providers.*', 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0'],
+            ['Caregivers', 'admin.caregivers.index', 'admin.caregivers.*', 'M17 20a5 5 0 00-10 0M12 13a4 4 0 100-8 4 4 0 000 8zM20 20a4 4 0 00-3-3.9M17 5.1a4 4 0 010 7.8'],
+            ['Patients', 'admin.clients.index', 'admin.clients.*', 'M12 21s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.6-7 10-7 10z'],
+            ['Visits', 'admin.visits.index', 'admin.visits.*', 'M8 3v4M16 3v4M3 9h18M5 5h14v16H5z'],
+            ['Tasks', 'admin.tasks.index', 'admin.tasks.*', 'M9 11l3 3 8-8M4 12v7h16'],
+        ],
+        'Compliance' => [
+            ['Compliance', 'compliance.dashboard', 'compliance.*', 'M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z'],
+            ['Facility Cycles', 'facility-provider-cycles.index', 'facility-provider-cycles.*', 'M4 12a8 8 0 0114-5.3M20 12a8 8 0 01-14 5.3M18 3v4h-4M6 21v-4h4'],
+            ['Alerts', 'alerts.index', 'alerts.*', 'M12 4a6 6 0 016 6v4l2 3H4l2-3v-4a6 6 0 016-6zM10 20h4'],
+        ],
+    ];
+    $saUser = auth()->user();
+@endphp
 
-        {{-- LEFT SIDEBAR --}}
-        <aside class="w-72 bg-slate-950 text-white flex flex-col border-r border-slate-800 shadow-2xl">
+<div class="min-h-screen lg:flex">
 
-            {{-- BRAND --}}
-            <div class="px-6 py-6 border-b border-slate-800">
-                <div class="flex items-start justify-between gap-3">
+    {{-- SIDEBAR --}}
+    <aside id="sa-sidebar"
+           class="fixed inset-y-0 left-0 z-40 w-72 -translate-x-full bg-ink text-white transition-transform lg:static lg:translate-x-0 flex flex-col">
+        <div class="flex items-center justify-between px-6 py-6 border-b border-white/10">
+            <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3">
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-kc font-display text-lg font-bold">K</span>
+                <span>
+                    <span class="block font-display text-xl font-bold leading-none">KASS<span class="text-teal-soft">Care</span></span>
+                    <span class="mt-1 block text-[11px] uppercase tracking-[0.2em] text-white/60">Super Admin</span>
+                </span>
+            </a>
+            <button type="button" class="lg:hidden rounded-lg p-2 text-white/70 hover:bg-white/10"
+                    onclick="document.getElementById('sa-sidebar').classList.add('-translate-x-full')" aria-label="Close menu">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+        </div>
+
+        <nav class="sa-scroll flex-1 overflow-y-auto px-4 py-5 space-y-6" aria-label="Super admin">
+            @foreach($saMenu as $section => $items)
+                <div>
+                    <p class="px-3 mb-2 text-[11px] font-bold uppercase tracking-[0.2em] text-white/40">{{ $section }}</p>
+                    <div class="space-y-1">
+                        @foreach($items as $menuItem)
+                            @php [$label, $routeName, $pattern, $iconPath] = $menuItem; @endphp
+                            @if(Route::has($routeName))
+                                @php $isActive = request()->routeIs(...explode('|', $pattern)); @endphp
+                                <a href="{{ route($routeName) }}"
+                                   @if($isActive) aria-current="page" @endif
+                                   class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition
+                                          {{ $isActive ? 'bg-teal-kc text-white' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $iconPath }}"/></svg>
+                                    <span>{{ $label }}</span>
+                                </a>
+                            @endif
+                        @endforeach
+                    </div>
+                </div>
+            @endforeach
+        </nav>
+
+        <div class="border-t border-white/10 px-6 py-5">
+            <div class="flex items-center gap-3">
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 font-bold">
+                    {{ strtoupper(substr($saUser->name ?? 'A', 0, 1)) }}
+                </span>
+                <span class="min-w-0">
+                    <span class="block truncate text-sm font-bold">{{ $saUser->name ?? 'Super Admin' }}</span>
+                    <span class="block truncate text-xs text-white/60">{{ $saUser->email ?? '' }}</span>
+                </span>
+            </div>
+        </div>
+    </aside>
+
+    {{-- MAIN --}}
+    <div class="flex min-w-0 flex-1 flex-col">
+        <header class="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
+            <div class="flex items-center justify-between gap-4 px-5 py-4 lg:px-8">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button type="button" class="lg:hidden rounded-lg border border-line p-2 text-ink"
+                            onclick="document.getElementById('sa-sidebar').classList.remove('-translate-x-full')" aria-label="Open menu">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                    </button>
                     <div class="min-w-0">
-                        <div class="flex items-center gap-3">
-                            <h1 class="text-2xl font-black tracking-wide text-white leading-none">
-                                KASSCare
-                            </h1>
-
-                            {{-- ROTATING GLOBE + GOLD SPARKLE --}}
-                            <div class="relative w-8 h-8 shrink-0">
-                                <svg viewBox="0 0 100 100" class="admin-globe-spin w-8 h-8">
-                                    <circle cx="50" cy="50" r="30" fill="none" stroke="#67e8f9" stroke-width="4"></circle>
-                                    <ellipse cx="50" cy="50" rx="12" ry="30" fill="none" stroke="#67e8f9" stroke-width="3"></ellipse>
-                                    <ellipse cx="50" cy="50" rx="24" ry="30" fill="none" stroke="#67e8f9" stroke-width="2.5"></ellipse>
-                                    <path d="M20 50h60" fill="none" stroke="#67e8f9" stroke-width="3"></path>
-                                    <path d="M26 36c8 4 40 4 48 0" fill="none" stroke="#67e8f9" stroke-width="2.5"></path>
-                                    <path d="M26 64c8-4 40-4 48 0" fill="none" stroke="#67e8f9" stroke-width="2.5"></path>
-                                </svg>
-
-                                <div class="admin-sparkle absolute -top-1 -right-1 text-yellow-300 text-sm leading-none">
-                                    ✨
-                                </div>
-                            </div>
-                        </div>
-
-                        <p class="mt-2 text-xs uppercase tracking-[0.28em] text-cyan-400">
-                            Super Admin Control
-                        </p>
-
-                        <p class="mt-2 text-[11px] tracking-[0.18em] uppercase text-amber-300 font-semibold">
-                            We are not helpless ✨
-                        </p>
-                    </div>
-
-                    <div class="h-3 w-3 rounded-full bg-emerald-400 admin-signal shrink-0 mt-1"></div>
-                </div>
-            </div>
-
-            {{-- ADMIN PROFILE --}}
-            <div class="px-6 py-5 border-b border-slate-800 bg-slate-900/60">
-                <p class="text-xs uppercase tracking-[0.22em] text-slate-400">Logged in as</p>
-
-                <div class="mt-2 flex items-center gap-3">
-                    <div class="h-11 w-11 rounded-2xl bg-cyan-500/20 border border-cyan-400/30 flex items-center justify-center text-cyan-200 font-bold">
-                        {{ strtoupper(substr(auth()->user()->name ?? 'A', 0, 1)) }}
-                    </div>
-
-                    <div>
-                        <p class="text-sm font-semibold text-white">
-                            {{ auth()->user()->name ?? 'Super Admin' }}
-                        </p>
-                        <p class="text-xs text-slate-400">
-                           {{ ucfirst(str_replace('_', ' ', auth()->user()->role)) }}
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            {{-- NAVIGATION --}}
-            <div class="flex-1 overflow-y-auto admin-sidebar-scroll px-4 py-5 space-y-6">
-
-                {{-- SYSTEM --}}
-                <div>
-                    <p class="px-3 mb-2 text-[11px] font-bold uppercase tracking-[0.28em] text-slate-500">
-                        System
-                    </p>
-
-                    <div class="space-y-1.5">
-                        <a href="{{ route('admin.dashboard') }}"
-                           class="group flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition
-                           {{ request()->routeIs('admin.dashboard') ? 'bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-200 hover:bg-slate-900 hover:text-white' }}">
-                            <span>🖥️</span>
-                            <span>Command Center</span>
-                        </a>
-
-                        @if(Route::has('admin.audit.index'))
-                            <a href="{{ route('admin.audit.index') }}"
-                               class="group flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition
-                               {{ request()->routeIs('admin.audit.*') ? 'bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-200 hover:bg-slate-900 hover:text-white' }}">
-                                <span>📜</span>
-                                <span>Audit Logs</span>
-                            </a>
-                        @endif
-
-                        @if(Route::has('billing.index'))
-                            <a href="{{ route('billing.index') }}"
-                               class="group flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition
-                               {{ request()->routeIs('billing.*') ? 'bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-200 hover:bg-slate-900 hover:text-white' }}">
-                                <span>💳</span>
-                                <span>Billing</span>
-                            </a>
-                        @endif
+                        <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-muted">KassCare Platform</p>
+                        <h1 class="truncate font-display text-xl font-bold text-ink lg:text-2xl">@yield('page_title', 'Command Center')</h1>
                     </div>
                 </div>
 
-                {{-- OPERATIONS --}}
-                <div>
-                    <p class="px-3 mb-2 text-[11px] font-bold uppercase tracking-[0.28em] text-slate-500">
-                        Operations
-                    </p>
-
-                    <div class="space-y-1.5">
-                        <a href="{{ route('admin.caregivers.index') }}"
-                           class="group flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition
-                           {{ request()->routeIs('admin.facilities.*') ? 'bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-200 hover:bg-slate-900 hover:text-white' }}">
-                            <span>🏥</span>
-                            <span>Facilities</span>
-                        </a>
-                        <a href="{{ route('admin.providers.index') }}"
-   class="group flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition
-   {{ request()->routeIs('admin.providers.*') ? 'bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-300 hover:bg-slate-800/80 hover:text-white' }}">
-    <span>🩺</span>
-    <span>Providers</span>
-</a>
-
-                           <a href="{{ route('admin.caregivers.index') }}"
-   class="group flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition
-   {{ request()->routeIs('admin.caregivers.*') 
-      ? 'bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/20' 
-      : 'text-slate-200 hover:bg-slate-900 hover:text-white' }}">
-    <span>👨‍⚕️</span>
-    <span>Caregivers</span>
-</a>
-                        <a href="{{ route('admin.clients.index') }}"
-                           class="group flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition
-                           {{ request()->routeIs('admin.clients.*') ? 'bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-200 hover:bg-slate-900 hover:text-white' }}">
-                            <span>📋</span>
-                            <span>Patients</span>
-                        </a>
-
-                        <a href="{{ route('admin.visits.index') }}"
-                           class="group flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition
-                           {{ request()->routeIs('visits.*') ? 'bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-200 hover:bg-slate-900 hover:text-white' }}">
-                            <span>📅</span>
-                            <span>Visits</span>
-                        </a>
-
-                        @if(Route::has('admin.tasks.index'))
-                            <a href="{{ route('admin.tasks.index') }}"
-                               class="group flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition
-                               {{ request()->routeIs('admin.tasks.*') ? 'bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-200 hover:bg-slate-900 hover:text-white' }}">
-                                <span>✅</span>
-                                <span>Tasks</span>
-                            </a>
-                        @endif
-                    </div>
-                </div>
-
-                {{-- CLINICAL --}}
-                <div>
-                    <p class="px-3 mb-2 text-[11px] font-bold uppercase tracking-[0.28em] text-slate-500">
-                        Clinical
-                    </p>
-
-                    <div class="space-y-1.5">
-                        @if(Route::has('compliance.dashboard'))
-                            <a href="{{ route('compliance.dashboard') }}"
-                               class="group flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition
-                               {{ request()->routeIs('compliance.*') ? 'bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-200 hover:bg-slate-900 hover:text-white' }}">
-                                <span>🛡️</span>
-                                <span>Compliance</span>
-                            </a>
-                        @endif
-
-                        @if(Route::has('facility-provider-cycles.index'))
-                            <a href="{{ route('facility-provider-cycles.index') }}"
-                               class="group flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition
-                               {{ request()->routeIs('facility-provider-cycles.*') ? 'bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-200 hover:bg-slate-900 hover:text-white' }}">
-                                <span>🔄</span>
-                                <span>Facility Cycles</span>
-                            </a>
-                        @endif
-
-                        @if(Route::has('alerts.index'))
-                            <a href="{{ route('alerts.index') }}"
-                               class="group flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition
-                               {{ request()->routeIs('alerts.*') ? 'bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/20' : 'text-slate-200 hover:bg-slate-900 hover:text-white' }}">
-                                <span>🚨</span>
-                                <span>Alerts</span>
-                            </a>
-                        @endif
-                    </div>
-                </div>
-            </div>
-
-            {{-- FOOTER --}}
-            <div class="border-t border-slate-800 p-4 bg-slate-950">
-                <div class="rounded-2xl border border-cyan-500/20 bg-slate-900 px-4 py-4">
-                    <p class="text-[11px] uppercase tracking-[0.28em] text-cyan-400">Mission Status</p>
-                    <p class="mt-2 text-sm font-semibold text-white">Platform online</p>
-                    <p class="mt-1 text-xs text-slate-400">Super admin engineering panel active.</p>
-                </div>
-            </div>
-        </aside>
-
-        {{-- RIGHT CONTENT AREA --}}
-        <div class="flex-1 flex flex-col min-h-screen">
-
-            {{-- TOP BAR --}}
-            <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-                <div class="flex items-center justify-between px-8 py-4">
-                    <div>
-                        <p class="text-xs font-bold uppercase tracking-[0.28em] text-slate-400">KASS Care SaaS</p>
-                        <h2 class="mt-1 text-2xl font-black text-slate-900">
-                            @yield('page_title', 'Super Admin Command Center')
-                        </h2>
-                    </div>
-
-                    <div class="flex items-center gap-3">
-                        <a href="{{ route('dashboard') }}"
-                           class="inline-flex items-center rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-                            Main Dashboard
-                        </a>
-
-                        <form method="POST" action="{{ route('logout') }}">
+                <div class="flex items-center gap-2">
+                    @if(session('facility_id'))
+                        <form method="POST" action="{{ route('clear.facility') }}" class="hidden sm:block">
                             @csrf
-                            <button type="submit"
-                                    class="inline-flex items-center rounded-2xl bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-100">
-                                Logout
+                            <button type="submit" class="rounded-xl border border-amber-kc/30 bg-amber-soft px-3 py-2 text-sm font-bold text-amber-kc hover:bg-amber-soft/70"
+                                    title="You are working inside this facility">
+                                In: {{ session('facility_name', 'Facility') }} · Exit
                             </button>
                         </form>
-                    </div>
+                    @endif
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="rounded-xl border border-line bg-white px-4 py-2 text-sm font-bold text-ink hover:bg-paper">
+                            Log out
+                        </button>
+                    </form>
                 </div>
-            </header>
-
-            {{-- FLASH MESSAGES --}}
-            <div class="px-8 pt-6">
-                @if(session('success'))
-                    <div class="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm font-medium text-emerald-700 shadow-sm">
-                        {{ session('success') }}
-                    </div>
-                @endif
-
-                @if(session('error'))
-                    <div class="mb-4 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-medium text-red-700 shadow-sm">
-                        {{ session('error') }}
-                    </div>
-                @endif
-
-                @if($errors->any())
-                    <div class="mb-4 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 shadow-sm">
-                        <p class="text-sm font-bold text-red-700">Please fix the following:</p>
-                        <ul class="mt-2 list-disc pl-5 text-sm text-red-700">
-                            @foreach($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
             </div>
+        </header>
 
-            {{-- PAGE CONTENT --}}
-            <main class="flex-1 px-8 pb-8 pt-2">
-                @yield('content')
-            </main>
+        {{-- MESSAGES --}}
+        <div class="px-5 pt-6 lg:px-8" role="status">
+            @if(session('success'))
+                <div class="mb-4 rounded-xl border border-teal-soft bg-teal-mint px-5 py-4 text-sm font-bold text-teal-deep">
+                    {{ session('success') }}
+                </div>
+            @endif
+
+            @if(session('error'))
+                <div class="mb-4 rounded-xl border border-coral/30 bg-coral-soft px-5 py-4 text-sm font-bold text-coral">
+                    {{ session('error') }}
+                </div>
+            @endif
+
+            @if($errors->any())
+                <div class="mb-4 rounded-xl border border-coral/30 bg-coral-soft px-5 py-4">
+                    <p class="text-sm font-bold text-coral">Please fix the following:</p>
+                    <ul class="mt-2 list-disc pl-5 text-sm text-coral">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
         </div>
+
+        <main class="flex-1 px-5 pb-10 pt-2 lg:px-8">
+            @yield('content')
+        </main>
     </div>
+</div>
 </body>
 </html>

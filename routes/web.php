@@ -262,6 +262,16 @@ Route::middleware(['auth', 'role:super_admin'])
         Route::get('/tasks', [TaskController::class, 'index'])->name('tasks.index');
 
         Route::get('/activity', [AdminActivityController::class, 'index'])->name('activity.index');
+
+        // Facility Support: help a facility that has a problem (all actions logged)
+        Route::get('/support/{facility}', [\App\Http\Controllers\SuperAdminSupportController::class, 'show'])->name('support.show');
+        Route::post('/support/{facility}/grant-access', [\App\Http\Controllers\SuperAdminSupportController::class, 'grantAccess'])->name('support.grant-access');
+        Route::post('/support/{facility}/status', [\App\Http\Controllers\SuperAdminSupportController::class, 'setStatus'])->name('support.status');
+        Route::post('/support/{facility}/toggle-active', [\App\Http\Controllers\SuperAdminSupportController::class, 'toggleActive'])->name('support.toggle-active');
+        Route::post('/support/{facility}/password-reset/{user}', [\App\Http\Controllers\SuperAdminSupportController::class, 'sendPasswordReset'])->name('support.password-reset');
+        Route::post('/support/{facility}/providers', [\App\Http\Controllers\SuperAdminSupportController::class, 'linkProvider'])->name('support.link-provider');
+        Route::delete('/support/{facility}/providers/{provider}', [\App\Http\Controllers\SuperAdminSupportController::class, 'unlinkProvider'])->name('support.unlink-provider');
+        Route::post('/support/{facility}/notes', [\App\Http\Controllers\SuperAdminSupportController::class, 'addNote'])->name('support.note');
     });
 
 /*

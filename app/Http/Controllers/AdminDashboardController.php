@@ -11,80 +11,54 @@ use App\Models\Visit;
 
 class AdminDashboardController extends Controller
 {
-    public function index()
+    public function index(\App\Services\FacilityHealth $health)
     {
-        $selectedFacilityId = session('facility_id');
-        $selectedFacility = $selectedFacilityId ? Facility::find($selectedFacilityId) : null;
+        // Every number here is real. Nothing is made up for show.
+        $facilities = Facility::orderBy('name')->get();
+        $healthReport = $health->forFacilities($facilities);
 
-        $facilityCount = Facility::count();
+        $statusCounts = $facilities->countBy(fn ($f) => $f->subscription_status ?? 'inactive');
+        $kpis = [
+            'facilities' => $facilities->count(),
+            'facilities_paying' => $statusCounts->get('active', 0),
+            'facilities_trial' => $statusCounts->get('trialing', 0),
+            'facilities_blocked' => $facilities->count() - $statusCounts->get('active', 0) - $statusCounts->get('trialing', 0),
+            'providers' => User::where('role', 'provider')->count(),
+            'providers_solo' => User::where('role', 'provider')->where('plan', 'provider_solo')->count(),
+            'providers_pro' => User::where('role', 'provider')->where('plan', 'provider_pro')->count(),
+            'patients' => Client::count(),
+            'visits_7d' => Visit::where('created_at', '>=', now()->subDays(7))->count(),
+            'missed_7d' => Visit::where('status', 'missed')->where('updated_at', '>=', now()->subDays(7))->count(),
+            'claims_waiting' => \Illuminate\Support\Facades\Schema::hasColumn('claims', 'is_test')
+                ? Claim::where('status', 'submitted')->where('is_test', false)->count()
+                : Claim::where('status', 'submitted')->count(),
+        ];
 
-        $clientQuery = Client::query();
-        $caregiverQuery = User::where('role', 'caregiver');
-        $visitQuery = Visit::query();
+        // Facilities that need help: red first, then amber; most problems first.
+        $needsAttention = $facilities
+            ->filter(fn ($f) => $healthReport[$f->id]['status'] !== 'green')
+            ->sortBy([
+                fn ($a, $b) => ($healthReport[$a->id]['status'] === 'red' ? 0 : 1) <=> ($healthReport[$b->id]['status'] === 'red' ? 0 : 1),
+                fn ($a, $b) => count($healthReport[$b->id]['issues']) <=> count($healthReport[$a->id]['issues']),
+            ])
+            ->values();
 
-        if ($selectedFacilityId) {
-            $clientQuery->where('facility_id', $selectedFacilityId);
-            $caregiverQuery->where('facility_id', $selectedFacilityId);
-            $visitQuery->where('facility_id', $selectedFacilityId);
-        }
+        $recentErrors = \Illuminate\Support\Facades\Schema::hasTable('error_logs')
+            ? \App\Models\ErrorLog::latest()->take(5)->get()
+            : collect();
 
-        $clientCount = (clone $clientQuery)->count();
-        $caregiverCount = (clone $caregiverQuery)->count();
-        $providerCount = User::where('role', 'provider')->count();
-        $visitCount = (clone $visitQuery)->count();
+        $recentSupport = \Illuminate\Support\Facades\Schema::hasTable('support_logs')
+            ? \App\Models\SupportLog::with(['facility', 'user'])->latest()->take(8)->get()
+            : collect();
 
-        $scheduledVisitCount = (clone $visitQuery)->where('status', 'scheduled')->count();
-        $completedVisitCount = (clone $visitQuery)->where('status', 'completed')->count();
-        $missedVisitCount = (clone $visitQuery)->where('status', 'missed')->count();
-        $inProgressVisitCount = (clone $visitQuery)->where('status', 'in_progress')->count();
-
-        $expiredDocuments = 0;
-        $expiringSoonDocuments = 0;
-
-        if (class_exists(ComplianceDocument::class)) {
-            $documentQuery = ComplianceDocument::query();
-
-            if ($selectedFacilityId) {
-                $documentQuery->where('facility_id', $selectedFacilityId);
-            }
-
-            $expiredDocuments = (clone $documentQuery)
-                ->whereDate('expires_at', '<', now())
-                ->count();
-
-            $expiringSoonDocuments = (clone $documentQuery)
-                ->whereDate('expires_at', '>=', now())
-                ->whereDate('expires_at', '<=', now()->addDays(30))
-                ->count();
-        }
-
-        $alertCount = $missedVisitCount + $expiredDocuments;
-        $openTaskCount = $scheduledVisitCount + $expiringSoonDocuments;
-        $reviewTaskCount = $inProgressVisitCount;
-
-        $facilities = Facility::latest()->get();
-        $recentVisits = Visit::latest()->take(5)->get();
-
-                   return view('admin.dashboard', compact(
-    'selectedFacilityId',
-    'selectedFacility',
-    'facilityCount',
-    'clientCount',
-    'caregiverCount',
-    'providerCount',
-    'visitCount',
-    'scheduledVisitCount',
-    'completedVisitCount',
-    'missedVisitCount',
-    'inProgressVisitCount',
-    'expiredDocuments',
-    'expiringSoonDocuments',
-    'alertCount',
-    'openTaskCount',
-    'reviewTaskCount',
-    'facilities',
-    'recentVisits'
-));
+        return view('admin.dashboard', compact(
+            'facilities',
+            'healthReport',
+            'kpis',
+            'needsAttention',
+            'recentErrors',
+            'recentSupport'
+        ));
     }
 
     public function facilityHome()
