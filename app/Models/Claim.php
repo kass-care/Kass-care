@@ -38,6 +38,9 @@ class Claim extends Model
         'payment_reference',
         'payment_date',
         'resubmission_count',
+        'clearinghouse_status',
+        'clearinghouse_message',
+        'payer_claim_number',
     ];
 
     protected $casts = [
@@ -104,8 +107,27 @@ class Claim extends Model
         // Who pays: the patient's insurance must be on file.
         if (! $this->patient_insurance_id) {
             $problems[] = "Add the patient's insurance (Insurance button on the patient's page), then attach it here.";
-        } elseif (empty($this->member_id)) {
-            $problems[] = "The patient's insurance has no member ID.";
+        } else {
+            if (empty($this->member_id)) {
+                $problems[] = "The patient's insurance has no member ID.";
+            }
+            $ins = $this->insurance;
+            if ($ins && empty($ins->payer_id)) {
+                $problems[] = "Add the insurer's Payer ID on the patient's insurance (Claim.MD lists it).";
+            }
+            if ($ins && (empty($ins->subscriber_address) || empty($ins->subscriber_city) || empty($ins->subscriber_state) || empty($ins->subscriber_zip))) {
+                $problems[] = "Add the policy holder's address on the patient's insurance.";
+            }
+        }
+
+        $client = $this->client;
+        if ($client) {
+            if (empty($client->date_of_birth)) {
+                $problems[] = "Add the patient's date of birth.";
+            }
+            if (count(preg_split('/\s+/', trim((string) $client->name))) < 2) {
+                $problems[] = "The patient's full name (first and last) is needed.";
+            }
         }
 
         if (empty($this->billed_amount) || (float) $this->billed_amount <= 0) {

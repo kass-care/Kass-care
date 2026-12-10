@@ -69,6 +69,38 @@
         @if($showErrors) @error('subscriber_dob')<p class="kc-field-error">{{ $message }}</p>@enderror @endif
     </div>
 </div>
+<div class="kc-field">
+    <label for="{{ $prefix }}subscriber_sex">Policy holder's sex (as on the insurance card)</label>
+    <select id="{{ $prefix }}subscriber_sex" name="subscriber_sex" class="kc-input">
+        <option value="" @selected(! $val('subscriber_sex'))>Same as patient record</option>
+        <option value="F" @selected($val('subscriber_sex') === 'F')>Female</option>
+        <option value="M" @selected($val('subscriber_sex') === 'M')>Male</option>
+        <option value="U" @selected($val('subscriber_sex') === 'U')>Unknown</option>
+    </select>
+</div>
+<div class="kc-field">
+    <label for="{{ $prefix }}subscriber_address">Policy holder's street address</label>
+    <input id="{{ $prefix }}subscriber_address" name="subscriber_address" class="kc-input" required maxlength="160" value="{{ $val('subscriber_address') }}">
+    <p class="kc-hint">For a resident, this is usually the home's address.</p>
+    @if($showErrors) @error('subscriber_address')<p class="kc-field-error">{{ $message }}</p>@enderror @endif
+</div>
+<div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px">
+    <div class="kc-field">
+        <label for="{{ $prefix }}subscriber_city">City</label>
+        <input id="{{ $prefix }}subscriber_city" name="subscriber_city" class="kc-input" required maxlength="80" value="{{ $val('subscriber_city') }}">
+        @if($showErrors) @error('subscriber_city')<p class="kc-field-error">{{ $message }}</p>@enderror @endif
+    </div>
+    <div class="kc-field">
+        <label for="{{ $prefix }}subscriber_state">State</label>
+        <input id="{{ $prefix }}subscriber_state" name="subscriber_state" class="kc-input" required maxlength="2" value="{{ $val('subscriber_state', 'WA') }}">
+        @if($showErrors) @error('subscriber_state')<p class="kc-field-error">{{ $message }}</p>@enderror @endif
+    </div>
+    <div class="kc-field">
+        <label for="{{ $prefix }}subscriber_zip">ZIP</label>
+        <input id="{{ $prefix }}subscriber_zip" name="subscriber_zip" class="kc-input" required maxlength="10" value="{{ $val('subscriber_zip') }}">
+        @if($showErrors) @error('subscriber_zip')<p class="kc-field-error">{{ $message }}</p>@enderror @endif
+    </div>
+</div>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
     <div class="kc-field">
         <label for="{{ $prefix }}effective_date">Starts</label>

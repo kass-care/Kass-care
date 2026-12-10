@@ -58,7 +58,9 @@ class ClaimController extends Controller
             ? \App\Models\PatientInsurance::where('client_id', $claim->client_id)->where('is_active', true)->orderBy('priority')->get()
             : collect();
 
-        return view('provider.claims.show', compact('claim', 'healthProblems', 'testMode', 'insurances'));
+        $whyNotLive = app(ClearinghouseService::class)->whyNotLive();
+
+        return view('provider.claims.show', compact('claim', 'healthProblems', 'testMode', 'insurances', 'whyNotLive'));
     }
 
     public function store(Request $request, $noteId)
@@ -154,11 +156,21 @@ class ClaimController extends Controller
 
         $service = app(ClearinghouseService::class);
 
+        try {
+            $trackingNumber = $service->submit($claim);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->with('error', 'The claim was NOT sent: ' . $e->getMessage() . ' It is still a draft, so you can try again.');
+        }
+
         $claim->update([
             'status' => 'submitted',
             'submitted_at' => now(),
-            'external_id' => $service->submit($claim),
+            'external_id' => $trackingNumber,
             'is_test' => ! $service->isLive(),
+            'clearinghouse_status' => $service->isLive() ? 'sent' : null,
+            'clearinghouse_message' => null,
         ]);
 
         return back()->with('success', $service->isLive()
@@ -200,6 +212,26 @@ class ClaimController extends Controller
         ]);
 
         return back()->with('success', 'Payment of $' . number_format((float) $data['paid_amount'], 2) . ' recorded.');
+    }
+
+    /**
+     * Download the claim as a standard 837P file (test envelope), to check
+     * it or upload it by hand in the Claim.MD portal.
+     */
+    public function download837($id)
+    {
+        $claim = $this->ownedClaim($id);
+
+        if ($problems = $claim->healthProblems()) {
+            return back()->with('error', 'Fix the Claim Health Check first: ' . implode(' ', $problems));
+        }
+
+        $x12 = app(ClearinghouseService::class)->claimFile($claim);
+
+        return response($x12, 200, [
+            'Content-Type' => 'text/plain; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $claim->claim_number . '.837"',
+        ]);
     }
 
     /**

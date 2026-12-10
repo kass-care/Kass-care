@@ -607,6 +607,8 @@ Route::middleware('check.plan:provider_solo,provider_pro')->group(function () {
     Route::post('patients/{client}/insurance', [\App\Http\Controllers\PatientInsuranceController::class, 'store'])->name('insurance.store');
     Route::put('patients/{client}/insurance/{insurance}', [\App\Http\Controllers\PatientInsuranceController::class, 'update'])->name('insurance.update');
     Route::post('patients/{client}/insurance/{insurance}/end', [\App\Http\Controllers\PatientInsuranceController::class, 'end'])->name('insurance.end');
+    Route::post('patients/{client}/insurance/{insurance}/check', [\App\Http\Controllers\PatientInsuranceController::class, 'check'])
+        ->middleware('throttle:20,1')->name('insurance.check');
 
 });
 
@@ -634,6 +636,9 @@ Route::middleware('check.plan:provider_pro')->group(function () {
 
     Route::post('claims/{claim}/reopen', [\App\Http\Controllers\ClaimController::class, 'reopen'])
         ->name('claims.reopen');
+
+    Route::get('claims/{claim}/837', [\App\Http\Controllers\ClaimController::class, 'download837'])
+        ->name('claims.download837');
 
 });
   Route::get('coding-assistant/{note}', function ($noteId) {

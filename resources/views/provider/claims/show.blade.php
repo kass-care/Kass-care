@@ -110,9 +110,18 @@
 
             <div class="space-y-6">
                 @if($testMode ?? true)
-                    <div class="rounded-3xl border border-amber-300 bg-amber-50 p-5 text-amber-900">
-                        <p class="font-bold">Test mode</p>
-                        <p class="text-sm mt-1">Sending marks this claim as TEST. It is not sent to insurance until a real clearinghouse is connected.</p>
+                    <div class="kc-callout" style="padding:16px">
+                        <strong>Test mode</strong>
+                        <p class="kc-list-sub" style="margin:4px 0 0">Sending marks this claim as TEST. It does not go to insurance yet. {{ $whyNotLive ?? '' }}</p>
+                    </div>
+                @endif
+
+                @if($claim->clearinghouse_status || $claim->clearinghouse_message)
+                    <div class="kc-card" style="padding:20px">
+                        <h3 style="margin:0 0 6px;font-size:19px;font-weight:800;color:var(--kc-ink)">Clearinghouse</h3>
+                        <p style="margin:0;font-weight:700">{{ ['sent' => 'Sent, waiting for an answer', 'accepted' => 'Accepted and passed to the insurer', 'rejected' => 'Rejected, fix and resend', 'paid' => 'Paid', 'denied' => 'Denied by the insurer'][$claim->clearinghouse_status] ?? ucfirst((string) $claim->clearinghouse_status) }}</p>
+                        @if($claim->clearinghouse_message)<p class="kc-list-sub">{{ $claim->clearinghouse_message }}</p>@endif
+                        @if($claim->payer_claim_number)<p class="kc-list-sub">Insurer's claim number: {{ $claim->payer_claim_number }}</p>@endif
                     </div>
                 @endif
 
@@ -164,6 +173,9 @@
                     @endif
                     @if($claim->client_id)
                         <a class="kc-btn kc-btn--ghost kc-btn--sm" style="margin-top:8px" href="{{ route('provider.insurance.index', $claim->client_id) }}">Patient's insurance</a>
+                    @endif
+                    @if(empty($healthProblems) && Route::has('provider.claims.download837'))
+                        <a class="kc-btn kc-btn--ghost kc-btn--sm" style="margin-top:8px" href="{{ route('provider.claims.download837', $claim->id) }}">Download claim file (837P)</a>
                     @endif
                 </div>
 

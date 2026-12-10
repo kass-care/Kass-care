@@ -22,3 +22,4 @@ Schedule::command('subscriptions:expire-trials')->dailyAt('00:15');
 
 Schedule::command('backup:run')->dailyAt('02:00');
 Schedule::command('backup:clean')->dailyAt('03:00');
+Schedule::command('kasscare:clearinghouse-sync')->everyThirtyMinutes()->withoutOverlapping();

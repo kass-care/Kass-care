@@ -40,6 +40,14 @@ class PatientInsurance extends Model
         'end_date',
         'is_active',
         'created_by',
+        'subscriber_sex',
+        'subscriber_address',
+        'subscriber_city',
+        'subscriber_state',
+        'subscriber_zip',
+        'eligibility_checked_at',
+        'eligibility_status',
+        'eligibility_summary',
     ];
 
     protected $casts = [
@@ -47,6 +55,7 @@ class PatientInsurance extends Model
         'effective_date' => 'date',
         'end_date' => 'date',
         'is_active' => 'boolean',
+        'eligibility_checked_at' => 'datetime',
     ];
 
     public function client()

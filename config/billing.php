@@ -20,6 +20,26 @@ return [
     'clearinghouse_mode' => env('CLEARINGHOUSE_MODE', 'test'),
 
     /*
+     | SAFETY SWITCH. Real patient claims only leave KassCare when BOTH
+     | CLEARINGHOUSE_MODE=live AND BILLING_BAA_SIGNED=true, and an account key
+     | is set. Turn BILLING_BAA_SIGNED on only after the clearinghouse (and your
+     | hosting and database) have signed HIPAA Business Associate Agreements.
+     */
+    'baa_signed' => (bool) env('BILLING_BAA_SIGNED', false),
+
+    'claimmd' => [
+        'account_key' => env('CLAIMMD_ACCOUNT_KEY'),
+        'base_url' => env('CLAIMMD_BASE_URL', 'https://svc.claim.md'),
+        // Envelope details on the 837P file. Confirm the receiver ID with Claim.MD support.
+        'receiver_id' => env('CLAIMMD_RECEIVER_ID', 'CLAIMMD'),
+        'receiver_name' => env('CLAIMMD_RECEIVER_NAME', 'CLAIM.MD'),
+        'submitter_id' => env('CLAIMMD_SUBMITTER_ID', 'KASSCARE'),
+        'submitter_name' => env('CLAIMMD_SUBMITTER_NAME', 'KASS MTV USA LLC'),
+        'contact_name' => env('CLAIMMD_CONTACT_NAME', 'KASSCARE BILLING'),
+        'contact_phone' => env('CLAIMMD_CONTACT_PHONE', '2066028000'),
+    ],
+
+    /*
      | Visits by a provider to a patient where they live (private home,
      | assisted living, group home / adult family home, custodial care).
      | CPT "home or residence" services. The level is chosen by the PROVIDER

@@ -24,6 +24,14 @@
                             <strong>{{ $ins->payer_name }}</strong>
                             <span class="kc-pill {{ $ins->isCurrent() ? 'kc-pill--completed' : 'kc-pill--missed' }}" style="margin-left:6px">{{ $ins->isCurrent() ? ucfirst($ins->priority) : 'Ended' }}</span>
                             <p class="kc-list-sub">{{ \App\Models\PatientInsurance::PLAN_TYPES[$ins->plan_type] ?? $ins->plan_type }} · Member ID {{ $ins->member_id }}@if($ins->group_number) · Group {{ $ins->group_number }}@endif</p>
+                            @if($ins->eligibility_checked_at)
+                                <p class="kc-list-sub">
+                                    <span class="kc-pill {{ $ins->eligibility_status === 'active' ? 'kc-pill--completed' : ($ins->eligibility_status === 'inactive' ? 'kc-pill--missed' : 'kc-pill--in_progress') }}">
+                                        Coverage {{ ['active' => 'active', 'inactive' => 'NOT active', 'unknown' => 'unclear'][$ins->eligibility_status] ?? 'unknown' }}
+                                    </span>
+                                    {{ $ins->eligibility_summary }}
+                                </p>
+                            @endif
                             <p class="kc-list-sub">Tap to edit</p>
                         </summary>
                         <form method="POST" action="{{ route('provider.insurance.update', [$patient, $ins]) }}" class="kc-form" style="padding:12px 0 0">
@@ -36,6 +44,10 @@
                             </div>
                         </form>
                         @if($ins->is_active)
+                            <form method="POST" action="{{ route('provider.insurance.check', [$patient, $ins]) }}" style="margin-top:8px">
+                                @csrf
+                                <button type="submit" class="kc-btn kc-btn--primary kc-btn--sm">Check coverage now</button>
+                            </form>
                             <form method="POST" action="{{ route('provider.insurance.end', [$patient, $ins]) }}" style="margin-top:8px"
                                   onsubmit="return confirm('End this insurance? It stays in the history but will no longer be billed.');">
                                 @csrf
