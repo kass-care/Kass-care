@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 class KeepFamilyInPortal
 {
     private const ALLOWED_PREFIXES = ['family.', 'profile.', 'password.', 'verification.'];
-    private const ALLOWED_ROUTES = ['logout', 'dashboard', 'terms', 'login'];
+    private const ALLOWED_ROUTES = ['logout', 'dashboard', 'terms', 'login', 'security.idle-ping'];
 
     public function handle(Request $request, Closure $next): Response
     {

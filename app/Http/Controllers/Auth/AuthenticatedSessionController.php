@@ -28,6 +28,8 @@ class AuthenticatedSessionController extends Controller
     $request->authenticate();
 
     $request->session()->regenerate();
+    $request->session()->forget(\App\Support\TwoFactor::SESSION_KEY);
+    $request->session()->put('last_activity_at', time());
 
     $user = Auth::user();
 

@@ -57,3 +57,13 @@ Route::middleware('auth')->group(function () {
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');
 });
+
+// Two-step login (emailed code) and the auto log-out heartbeat
+Route::middleware('auth')->group(function () {
+    Route::get('two-factor', [\App\Http\Controllers\Auth\TwoFactorController::class, 'show'])->name('two-factor.show');
+    Route::post('two-factor', [\App\Http\Controllers\Auth\TwoFactorController::class, 'verify'])
+        ->middleware('throttle:10,1')->name('two-factor.verify');
+    Route::post('two-factor/resend', [\App\Http\Controllers\Auth\TwoFactorController::class, 'resend'])->name('two-factor.resend');
+    Route::post('security/idle-ping', fn () => response()->noContent())
+        ->middleware('throttle:30,1')->name('security.idle-ping');
+});
