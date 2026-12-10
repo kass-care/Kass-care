@@ -67,8 +67,15 @@
                     </div>
 
                     <div class="rounded-2xl bg-slate-50 p-5">
-                        <p class="text-xs uppercase tracking-widest text-slate-400 font-bold">Estimated Amount</p>
-                        <p class="mt-2 text-xl font-black text-emerald-600">{{ $claim->estimated_amount !== null ? '$' . number_format((float) $claim->estimated_amount, 2) : 'Set fee' }}</p>
+                        <p class="text-xs uppercase tracking-widest text-slate-400 font-bold">{{ $claim->status === 'paid' ? 'Paid' : 'Billed' }}</p>
+                        <p class="mt-2 text-xl font-black text-emerald-600">
+                            @if($claim->status === 'paid' && $claim->paid_amount !== null)
+                                ${{ number_format((float) $claim->paid_amount, 2) }}
+                                <span style="display:block;font-size:13px;font-weight:600;color:#5b6f72">of ${{ number_format((float) $claim->billed_amount, 2) }} billed{{ $claim->payment_date ? ' · ' . $claim->payment_date->format('M j, Y') : '' }}</span>
+                            @else
+                                {{ $claim->billed_amount ? '$' . number_format((float) $claim->billed_amount, 2) : 'Set fee' }}
+                            @endif
+                        </p>
                     </div>
 
                     <div class="rounded-2xl bg-slate-50 p-5">
@@ -135,6 +142,31 @@
                     </div>
                 @endif
 
+                <div class="kc-card" style="padding:20px">
+                    <h3 style="margin:0 0 8px;font-size:19px;font-weight:800;color:var(--kc-ink)">Insurance billed</h3>
+                    @if($claim->patient_insurance_id)
+                        <p style="margin:0;font-weight:700">{{ $claim->payer_name }}</p>
+                        <p class="kc-list-sub">Member ID {{ $claim->member_id ?: 'missing' }}</p>
+                    @else
+                        <p class="kc-list-sub" style="margin:0 0 8px">No insurance attached.</p>
+                    @endif
+                    @if($claim->status === 'draft' && $insurances->isNotEmpty())
+                        <form method="POST" action="{{ route('provider.claims.attachInsurance', $claim->id) }}" class="kc-form" style="margin-top:10px">
+                            @csrf
+                            <label for="patient_insurance_id" class="kc-sr">Insurance</label>
+                            <select id="patient_insurance_id" name="patient_insurance_id" class="kc-input">
+                                @foreach($insurances as $ins)
+                                    <option value="{{ $ins->id }}" @selected($ins->id === $claim->patient_insurance_id)>{{ ucfirst($ins->priority) }}: {{ $ins->payer_name }} ({{ $ins->member_id }})</option>
+                                @endforeach
+                            </select>
+                            <button type="submit" class="kc-btn kc-btn--ghost kc-btn--sm" style="margin-top:8px">{{ $claim->patient_insurance_id ? 'Change insurance' : 'Attach insurance' }}</button>
+                        </form>
+                    @endif
+                    @if($claim->client_id)
+                        <a class="kc-btn kc-btn--ghost kc-btn--sm" style="margin-top:8px" href="{{ route('provider.insurance.index', $claim->client_id) }}">Patient's insurance</a>
+                    @endif
+                </div>
+
                 <div class="rounded-3xl border border-slate-200 bg-white p-7 shadow">
                     <h3 class="text-xl font-black text-slate-900">Actions</h3>
 
@@ -150,11 +182,36 @@
                                 </form>
                             @elseif($claim->status === 'submitted')
                                 <p class="text-sm font-bold text-slate-700">Record the payer's answer:</p>
-                                <form method="POST" action="{{ route('provider.claims.markPaid', $claim->id) }}">
+                                <form method="POST" action="{{ route('provider.claims.markPaid', $claim->id) }}" class="kc-form" style="border:1px solid var(--kc-line);border-radius:16px;padding:12px">
                                     @csrf
-                                    <button type="submit" class="w-full rounded-2xl bg-emerald-600 px-4 py-3 font-bold text-white hover:bg-emerald-700">
-                                        Paid
-                                    </button>
+                                    <p style="margin:0 0 6px;font-weight:700">Paid: record the payment</p>
+                                    <div class="kc-field">
+                                        <label for="paid_amount">Amount the insurer paid</label>
+                                        <input id="paid_amount" name="paid_amount" class="kc-input" inputmode="decimal" required value="{{ old('paid_amount') }}" placeholder="0.00">
+                                        @error('paid_amount')<p class="kc-field-error">{{ $message }}</p>@enderror
+                                    </div>
+                                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                                        <div class="kc-field">
+                                            <label for="adjustment_amount">Written off</label>
+                                            <input id="adjustment_amount" name="adjustment_amount" class="kc-input" inputmode="decimal" value="{{ old('adjustment_amount') }}" placeholder="0.00">
+                                        </div>
+                                        <div class="kc-field">
+                                            <label for="patient_responsibility">Patient owes</label>
+                                            <input id="patient_responsibility" name="patient_responsibility" class="kc-input" inputmode="decimal" value="{{ old('patient_responsibility') }}" placeholder="0.00">
+                                        </div>
+                                    </div>
+                                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                                        <div class="kc-field">
+                                            <label for="payment_date">Date paid</label>
+                                            <input id="payment_date" name="payment_date" type="date" class="kc-input" required value="{{ old('payment_date', now()->toDateString()) }}">
+                                            @error('payment_date')<p class="kc-field-error">{{ $message }}</p>@enderror
+                                        </div>
+                                        <div class="kc-field">
+                                            <label for="payment_reference">Check / EFT number</label>
+                                            <input id="payment_reference" name="payment_reference" class="kc-input" maxlength="80" value="{{ old('payment_reference') }}">
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="kc-btn kc-btn--primary kc-btn--block">Record payment</button>
                                 </form>
                                 <form method="POST" action="{{ route('provider.claims.markDenied', $claim->id) }}" class="space-y-2 rounded-2xl border border-rose-200 p-3">
                                     @csrf
@@ -169,9 +226,16 @@
                                         Denied
                                     </button>
                                 </form>
+                            @elseif($claim->status === 'denied')
+                                <form method="POST" action="{{ route('provider.claims.reopen', $claim->id) }}">
+                                    @csrf
+                                    <button type="submit" class="kc-btn kc-btn--primary kc-btn--block">Fix &amp; resend</button>
+                                    <p class="kc-hint" style="margin-top:6px">Reopens this claim as a draft so you can correct it and send it again.@if($claim->resubmission_count) Sent again {{ $claim->resubmission_count }} {{ \Illuminate\Support\Str::plural('time', $claim->resubmission_count) }} so far.@endif</p>
+                                </form>
                             @else
                                 <div class="rounded-2xl bg-slate-100 px-4 py-3 text-center text-sm font-bold text-slate-600">
-                                    Claim already processed
+                                    Claim paid
+                                    @if($claim->payment_reference)<span style="display:block;font-weight:400">Ref {{ $claim->payment_reference }}</span>@endif
                                 </div>
                             @endif
                         @else

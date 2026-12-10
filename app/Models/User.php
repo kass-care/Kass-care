@@ -42,6 +42,8 @@ class User extends Authenticatable
         'subscription_starts_at' => 'datetime',
         'subscription_ends_at' => 'datetime',
         'trial_ends_at' => 'datetime',
+        'tax_id' => 'encrypted',
+        'fee_schedule' => 'array',
     ];
 
     /*
@@ -152,5 +154,71 @@ public function providerFacilities()
         }
 
         return $ids->map(fn ($id) => (int) $id)->unique()->values()->all();
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | PROVIDER BILLING
+    |--------------------------------------------------------------------------
+    */
+
+    /** This provider's fee for a CPT code, or the KassCare default, or null. */
+    public function feeFor(?string $cpt): ?float
+    {
+        if (! $cpt) {
+            return null;
+        }
+        $own = $this->fee_schedule[$cpt] ?? null;
+        if ($own !== null && $own !== '') {
+            return (float) $own;
+        }
+        $default = config("billing.fee_schedule.{$cpt}");
+
+        return $default !== null ? (float) $default : null;
+    }
+
+    /** Plain-language problems with this provider's billing details. */
+    public function billingProblems(): array
+    {
+        $problems = [];
+        if (! self::isValidNpi($this->npi)) {
+            $problems[] = 'Add your 10-digit NPI in Billing profile.';
+        }
+        if (empty($this->tax_id)) {
+            $problems[] = 'Add your Tax ID (EIN) in Billing profile.';
+        }
+        if (empty($this->billing_address) || empty($this->billing_city) || empty($this->billing_state) || empty($this->billing_zip)) {
+            $problems[] = 'Add your billing address in Billing profile.';
+        }
+
+        return $problems;
+    }
+
+    /**
+     * NPI check digit (Luhn with the 80840 prefix), so typing mistakes are
+     * caught before a claim is rejected.
+     */
+    public static function isValidNpi(?string $npi): bool
+    {
+        if (! $npi || ! preg_match('/^\d{10}$/', $npi)) {
+            return false;
+        }
+        $digits = '80840' . substr($npi, 0, 9);
+        $sum = 0;
+        $double = true;
+        for ($i = strlen($digits) - 1; $i >= 0; $i--) {
+            $d = (int) $digits[$i];
+            if ($double) {
+                $d *= 2;
+                if ($d > 9) {
+                    $d -= 9;
+                }
+            }
+            $sum += $d;
+            $double = ! $double;
+        }
+        $check = (10 - ($sum % 10)) % 10;
+
+        return $check === (int) $npi[9];
     }
 }

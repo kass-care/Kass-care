@@ -62,6 +62,7 @@ class KassNav
                     ['Tasks', 'check-square', ['provider.tasks.index']],
                 ],
                 'Billing' => [
+                    ['Billing', 'chart', ['provider.billing.home', 'provider.billing.profile']],
                     ['Claims', 'receipt', ['provider.claims.index']],
                     ['Coding assistant', 'sparkle', ['provider.coding.assistant', 'coding.assistant']],
                     ['Compliance', 'shield', ['provider.compliance']],

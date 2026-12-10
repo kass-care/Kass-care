@@ -598,6 +598,16 @@ Route::middleware('check.plan:provider_solo,provider_pro')->group(function () {
     Route::get('claims/{claim}', [\App\Http\Controllers\ClaimController::class, 'show'])
         ->name('claims.show');
 
+    // Billing home, billing profile and patient insurance
+    Route::get('billing', [\App\Http\Controllers\ProviderBillingController::class, 'home'])->name('billing.home');
+    Route::get('billing/profile', [\App\Http\Controllers\ProviderBillingController::class, 'profile'])->name('billing.profile');
+    Route::put('billing/profile', [\App\Http\Controllers\ProviderBillingController::class, 'updateProfile'])->name('billing.profile.update');
+
+    Route::get('patients/{client}/insurance', [\App\Http\Controllers\PatientInsuranceController::class, 'index'])->name('insurance.index');
+    Route::post('patients/{client}/insurance', [\App\Http\Controllers\PatientInsuranceController::class, 'store'])->name('insurance.store');
+    Route::put('patients/{client}/insurance/{insurance}', [\App\Http\Controllers\PatientInsuranceController::class, 'update'])->name('insurance.update');
+    Route::post('patients/{client}/insurance/{insurance}/end', [\App\Http\Controllers\PatientInsuranceController::class, 'end'])->name('insurance.end');
+
 });
 
 /*
@@ -618,6 +628,12 @@ Route::middleware('check.plan:provider_pro')->group(function () {
 
     Route::post('claims/{claim}/denied', [\App\Http\Controllers\ClaimController::class, 'markDenied'])
         ->name('claims.markDenied');
+
+    Route::post('claims/{claim}/insurance', [\App\Http\Controllers\ClaimController::class, 'attachInsurance'])
+        ->name('claims.attachInsurance');
+
+    Route::post('claims/{claim}/reopen', [\App\Http\Controllers\ClaimController::class, 'reopen'])
+        ->name('claims.reopen');
 
 });
   Route::get('coding-assistant/{note}', function ($noteId) {

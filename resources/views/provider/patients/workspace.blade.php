@@ -45,6 +45,13 @@
                         </a>
                     @endif
 
+                    @if(Route::has('provider.insurance.index'))
+                        <a href="{{ route('provider.insurance.index', $patient->id) }}"
+                           class="rounded-xl bg-slate-800 hover:bg-slate-900 px-5 py-3 text-sm font-semibold text-white shadow">
+                            Insurance
+                        </a>
+                    @endif
+
                     @if(Route::has('diagnoses.create'))
                         <a href="{{ route('diagnoses.create', $patient->id) }}"
                            class="rounded-xl bg-purple-600 hover:bg-purple-700 px-5 py-3 text-sm font-semibold text-white shadow">

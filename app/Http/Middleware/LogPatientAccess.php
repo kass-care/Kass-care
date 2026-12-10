@@ -58,6 +58,11 @@ class LogPatientAccess
             if (in_array($name, ['client', 'patient', 'clientId', 'patientId', 'client_id'], true) && is_numeric($value)) {
                 return Client::find((int) $value);
             }
+            // Patient pages addressed by a bare id, e.g. provider/patients/{id}
+            if ($name === 'id' && is_numeric($value)
+                && preg_match('/(^|\.)(patients|clients)\./', (string) $route->getName())) {
+                return Client::find((int) $value);
+            }
         }
 
         return null;

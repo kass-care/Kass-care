@@ -28,6 +28,16 @@ class Claim extends Model
         'is_test',
         'patient_type',
         'mdm_level',
+        'patient_insurance_id',
+        'payer_name',
+        'member_id',
+        'billed_amount',
+        'paid_amount',
+        'adjustment_amount',
+        'patient_responsibility',
+        'payment_reference',
+        'payment_date',
+        'resubmission_count',
     ];
 
     protected $casts = [
@@ -37,7 +47,18 @@ class Claim extends Model
         'paid_at' => 'datetime',
         'denied_at' => 'datetime',
         'is_test' => 'boolean',
+        'payment_date' => 'date',
+        'billed_amount' => 'decimal:2',
+        'paid_amount' => 'decimal:2',
+        'adjustment_amount' => 'decimal:2',
+        'patient_responsibility' => 'decimal:2',
     ];
+
+    public function insurance()
+    {
+        return $this->belongsTo(PatientInsurance::class, 'patient_insurance_id');
+    }
+
 
     /**
      * Only the claims this user may see: a provider sees their own,
@@ -78,6 +99,24 @@ class Claim extends Model
             && ($this->providerNote->status ?? null) !== 'signed'
             && empty($this->providerNote->signed_at)) {
             $problems[] = 'Sign the provider note before billing it.';
+        }
+
+        // Who pays: the patient's insurance must be on file.
+        if (! $this->patient_insurance_id) {
+            $problems[] = "Add the patient's insurance (Insurance button on the patient's page), then attach it here.";
+        } elseif (empty($this->member_id)) {
+            $problems[] = "The patient's insurance has no member ID.";
+        }
+
+        if (empty($this->billed_amount) || (float) $this->billed_amount <= 0) {
+            $problems[] = 'Set your fee for ' . ($this->cpt_code ?: 'this code') . ' in Billing profile.';
+        }
+
+        // Who is billing: the provider's NPI, Tax ID and address.
+        if ($this->provider) {
+            foreach ($this->provider->billingProblems() as $problem) {
+                $problems[] = $problem;
+            }
         }
 
         return $problems;
