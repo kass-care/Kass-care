@@ -71,6 +71,18 @@
 
                 <input type="hidden" name="plan" value="facility">
 
+                <fieldset class="rounded-2xl border border-slate-700 bg-slate-800/60 p-4">
+                    <legend class="px-1 text-sm font-semibold text-slate-200">What kind of business are you?</legend>
+                    <label class="mt-2 flex items-start gap-3 text-sm text-slate-200">
+                        <input type="radio" name="kind" value="facility" class="mt-1" @checked(old('kind', 'facility') === 'facility')>
+                        <span><b>Care home</b><br><span class="text-slate-400">Adult family home, assisted living or group home. Residents live with you.</span></span>
+                    </label>
+                    <label class="mt-3 flex items-start gap-3 text-sm text-slate-200">
+                        <input type="radio" name="kind" value="agency" class="mt-1" @checked(old('kind') === 'agency')>
+                        <span><b>Home care agency</b><br><span class="text-slate-400">Caregivers visit clients in their own homes.</span></span>
+                    </label>
+                </fieldset>
+
                 <input
                     type="text"
                     name="facility_name"

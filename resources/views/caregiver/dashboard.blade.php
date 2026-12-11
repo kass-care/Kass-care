@@ -70,7 +70,15 @@
         <section class="kc-focus" aria-label="Next visit">
             <p class="kc-focus-label">Next visit{{ $time($nextVisit->start_time ?? null) ? ' at ' . $time($nextVisit->start_time) : '' }}</p>
             <h2>{{ $clientName($nextVisit->client ?? null) }}</h2>
-            <p class="kc-focus-meta">Check in when you arrive at the client's home.</p>
+            @php
+                $nc = $nextVisit->client ?? null;
+                $naddr = $nc ? trim(implode(', ', array_filter([$nc->address, $nc->city ?? null, trim(($nc->state ?? '') . ' ' . ($nc->zip ?? ''))]))) : '';
+            @endphp
+            <p class="kc-focus-meta">
+                @if(!empty($nextVisit->scheduled_start)){{ \Illuminate\Support\Carbon::parse($nextVisit->scheduled_start)->format('g:i A') }} · @endif
+                @if($naddr){{ $naddr }} · <a href="https://www.google.com/maps/dir/?api=1&destination={{ urlencode($naddr) }}" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline">Directions</a>@else Check in when you arrive at the client's home.@endif
+            </p>
+            @if(!empty($nc?->home_notes))<p class="kc-focus-meta">Note: {{ $nc->home_notes }}</p>@endif
             <div class="kc-focus-actions">
                 <a href="{{ route('caregiver.checkin', $nextVisit->id) }}" class="kc-btn kc-btn--primary" style="background:#fff;color:var(--kc-ink)">
                     <x-kc-icon name="login" /> Check in

@@ -56,7 +56,9 @@ class CaregiverController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $caregiver->id],
             'password' => ['nullable', 'string', 'min:8'],
+            'providerone_id' => ['nullable', 'string', 'max:40'],
         ]);
+        $caregiver->providerone_id = $request->input('providerone_id') ?: null;
 
         $caregiver->name = $request->name;
         $caregiver->email = $request->email;

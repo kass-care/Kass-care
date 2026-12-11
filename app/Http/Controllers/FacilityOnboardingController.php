@@ -43,6 +43,7 @@ class FacilityOnboardingController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'plan' => ['required', 'string', 'in:facility'],
             'accept_terms' => ['accepted'],
+            'kind' => ['nullable', 'in:facility,agency'],
         ]);
 
         $selectedPlan = 'facility';
@@ -64,6 +65,7 @@ class FacilityOnboardingController extends Controller
                 'facility_limit' => $facilityLimit,
                 'plan' => $selectedPlan,
             ]);
+            $facility->forceFill(['kind' => $request->input('kind', 'facility') === 'agency' ? 'agency' : 'facility'])->save();
 
             $user = User::create([
                 'name' => $request->admin_name,

@@ -114,6 +114,9 @@ $dutyTemplates = DutyTemplate::whereNull('facility_id')
 'duties' => ['nullable', 'string'],
     'visit_date' => ['required', 'date'],
     'status' => ['required', 'string'],
+    'scheduled_start' => ['nullable', 'date_format:H:i'],
+    'scheduled_end' => ['nullable', 'date_format:H:i', 'after:scheduled_start'],
+    'service_code' => ['nullable', 'in:' . implode(',', array_keys(config('home_care.services')))],
 ]);
 $caregivers = User::whereIn('id', $validated['caregiver_ids'])
     ->where('role', 'caregiver')
@@ -137,6 +140,9 @@ abort_if($caregivers->count() !== count($validated['caregiver_ids']), 422, 'Inva
     'activity' => $validated['activity'] ?? 'Visit',
     'duties' => $validated['duties'] ?? null,
     'facility_id' => $facilityId,
+    'scheduled_start' => $validated['scheduled_start'] ?? null,
+    'scheduled_end' => $validated['scheduled_end'] ?? null,
+    'service_code' => $validated['service_code'] ?? null,
 ]);
 
 $visit->caregivers()->sync($caregivers->pluck('id')->toArray());

@@ -422,6 +422,13 @@ Route::post('/messages/{message}/reply', [ProviderMessageController::class, 'rep
         Route::get('/patients/{id}/edit', [PatientController::class, 'edit'])->name('patients.edit');
         Route::put('/patients/{id}', [\App\Http\Controllers\Facility\PatientController::class, 'update'])->name('patients.update');
 
+        // Home care agency tools
+        Route::get('/schedule', [\App\Http\Controllers\Facility\AgencyController::class, 'schedule'])->name('agency.schedule');
+        Route::get('/timesheets', [\App\Http\Controllers\Facility\AgencyController::class, 'timesheets'])->name('agency.timesheets');
+        Route::get('/evv', [\App\Http\Controllers\Facility\AgencyController::class, 'evv'])->name('agency.evv');
+        Route::get('/clients/{client}/home', [\App\Http\Controllers\Facility\AgencyController::class, 'editHome'])->name('agency.client-home');
+        Route::put('/clients/{client}/home', [\App\Http\Controllers\Facility\AgencyController::class, 'updateHome'])->name('agency.client-home.update');
+
         Route::get('/location', [\App\Http\Controllers\Facility\LocationController::class, 'edit'])->name('location.edit');
         Route::put('/location', [\App\Http\Controllers\Facility\LocationController::class, 'update'])->name('location.update');
 

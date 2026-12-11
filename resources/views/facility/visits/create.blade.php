@@ -164,6 +164,28 @@ function insertDutyTemplate(text) {
                     >
                 </div>
 
+                <div class="grid gap-4 sm:grid-cols-3">
+                    <div>
+                        <label for="scheduled_start" class="block text-sm font-semibold text-slate-300 mb-2">Start time</label>
+                        <input type="time" name="scheduled_start" id="scheduled_start" value="{{ old('scheduled_start') }}"
+                               class="block w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white">
+                    </div>
+                    <div>
+                        <label for="scheduled_end" class="block text-sm font-semibold text-slate-300 mb-2">End time</label>
+                        <input type="time" name="scheduled_end" id="scheduled_end" value="{{ old('scheduled_end') }}"
+                               class="block w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white">
+                    </div>
+                    <div>
+                        <label for="service_code" class="block text-sm font-semibold text-slate-300 mb-2">Service</label>
+                        <select name="service_code" id="service_code" class="block w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white">
+                            <option value="">General visit</option>
+                            @foreach(config('home_care.services') as $code => $label)
+                                <option value="{{ $code }}" @selected(old('service_code') === $code)>{{ $code }} · {{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
                 <div>
                     <label for="status" class="block text-sm font-semibold text-slate-300 mb-2">
                         Status

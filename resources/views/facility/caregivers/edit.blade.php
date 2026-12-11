@@ -26,6 +26,13 @@
        class="w-full border rounded-lg p-2">
 </div>
 
+<div class="mb-4">
+<label class="block text-sm font-medium" for="providerone_id">ProviderOne ID <span class="text-gray-500">(for Medicaid EVV, optional)</span></label>
+<input type="text" id="providerone_id" name="providerone_id" maxlength="40"
+       value="{{ old('providerone_id', $caregiver->providerone_id) }}"
+       class="w-full border rounded-lg p-2">
+</div>
+
 <div class="flex gap-3 mt-6">
 <button class="bg-indigo-600 text-white px-4 py-2 rounded-lg">
 Update Caregiver

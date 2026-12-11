@@ -27,8 +27,27 @@ class Geo
         return (int) round($r * 2 * atan2(sqrt($a), sqrt(1 - $a)));
     }
 
+    /**
+     * Where a visit should happen: the client's own home when it is saved
+     * (home care agencies), otherwise the facility.
+     */
+    public static function placeFor($visit): ?object
+    {
+        $facility = $visit->facility_id ? Facility::find($visit->facility_id) : null;
+        $client = $visit->client_id ? \App\Models\Client::withoutGlobalScopes()->find($visit->client_id) : null;
+        if ($client && $client->home_latitude && $client->home_longitude) {
+            return (object) [
+                'latitude' => $client->home_latitude,
+                'longitude' => $client->home_longitude,
+                'allowed_radius_meters' => $facility->allowed_radius_meters ?? 150,
+            ];
+        }
+
+        return $facility;
+    }
+
     /** @return array{status:string, distance:?int, radius:int} */
-    public static function check(?Facility $facility, $lat, $lng): array
+    public static function check(?object $facility, $lat, $lng): array
     {
         $radius = (int) ($facility->allowed_radius_meters ?? 150) ?: 150;
         if (! $facility || ! $facility->latitude || ! $facility->longitude) {
