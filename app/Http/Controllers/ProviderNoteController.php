@@ -100,7 +100,7 @@ if (!$previousNote && $latestLog && !empty($latestLog->notes)) {
             'chief_complaint' => ['nullable', 'string'],
             'subjective' => ['nullable', 'string'],
             'objective' => ['nullable', 'string'],
-$screeningNotes = $request->input('screening_notes'),            
+            'screening_notes' => ['nullable', 'string'],
 'assessment' => ['nullable', 'string'],
             'plan' => ['nullable', 'string'],
 
