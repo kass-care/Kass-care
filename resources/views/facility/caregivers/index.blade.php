@@ -54,6 +54,13 @@
                         </td>
 
                         <td class="px-6 py-4 text-right text-sm font-medium">
+                            @php $acct = $caregiver instanceof \App\Models\User ? $caregiver : $caregiver->user; @endphp
+                            @if($acct && ! $acct->password_set_at && $acct->invited_at)
+                                <form action="{{ route('invite.resend', $acct->id) }}" method="POST" class="inline">
+                                    @csrf
+                                    <button type="submit" class="mr-3 text-teal-700 hover:text-teal-900" title="Invited {{ $acct->invited_at->diffForHumans() }}, not set up yet">Send invite again</button>
+                                </form>
+                            @endif
                             <a href="{{ route('facility.caregivers.edit', $caregiver->id) }}"
                                class="text-indigo-600 hover:text-indigo-800 mr-4">
                                 Edit

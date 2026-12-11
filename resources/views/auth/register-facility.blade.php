@@ -42,7 +42,7 @@
     </p>
 
     <p class="mt-1 text-sm font-semibold text-emerald-700">
-        Activate your $79/month facility plan and receive guided onboarding support for your first resident, caregiver, and provider workflow.
+        Start with a 30-day free trial, no card needed. After that the Facility plan is $79/month. You get guided onboarding for your first resident, caregiver and provider.
     </p>
 </div>
                 <div class="rounded-2xl bg-cyan-500/10 border border-cyan-400/20 p-4">
@@ -111,7 +111,7 @@
                         Selected Plan
                     </p>
                     <p class="mt-2 text-2xl font-black text-white">
-                        Facility — $79/month
+                        Facility — 30 days free, then $79/month
                     </p>
                     <p class="mt-1 text-sm text-slate-300">
                         Includes clients, caregivers, visits, care logs, messaging, and facility dashboard access.
@@ -149,7 +149,7 @@
             <a href="{{ url('/terms') }}" target="_blank" class="font-bold text-cyan-300 underline">
                 Terms & Conditions
             </a>
-            of KassCare and KASS MTV USA LLC. I understand that KassCare is a healthcare operations platform and that my facility is responsible for lawful use, accurate information, protecting patient/client data, user account security, subscription billing, and compliance with applicable healthcare, privacy, and workplace requirements. I also understand that access may be suspended or terminated for non-payment, misuse, fraud, abuse, or violation of these terms.
+            and <a href="{{ route('privacy') }}" target="_blank" class="font-bold text-cyan-300 underline">Privacy Policy</a> of KassCare and KASS MTV USA LLC. I understand that I will be asked to accept the <a href="{{ route('legal.baa') }}" target="_blank" class="font-bold text-cyan-300 underline">Business Associate Agreement</a> before adding residents. I understand that KassCare is a healthcare operations platform and that my facility is responsible for lawful use, accurate information, protecting patient/client data, user account security, subscription billing, and compliance with applicable healthcare, privacy, and workplace requirements. I also understand that access may be suspended or terminated for non-payment, misuse, fraud, abuse, or violation of these terms.
         </span>
     </label>
 

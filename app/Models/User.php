@@ -44,6 +44,8 @@ class User extends Authenticatable
         'trial_ends_at' => 'datetime',
         'tax_id' => 'encrypted',
         'fee_schedule' => 'array',
+        'invited_at' => 'datetime',
+        'password_set_at' => 'datetime',
     ];
 
     /*

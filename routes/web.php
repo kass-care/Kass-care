@@ -77,6 +77,10 @@ Route::post('/register-facility', [FacilityOnboardingController::class, 'store']
 Route::view('/terms', 'legal.terms')->name('terms');
 Route::view('/privacy', 'privacy')->name('privacy');
 Route::get('/baa', [\App\Http\Controllers\Legal\BaaController::class, 'show'])->name('legal.baa');
+// Invites for caregivers and family: a 7-day signed link to set a password.
+Route::get('/invite/{user}', [\App\Http\Controllers\Auth\InviteController::class, 'show'])->name('invite.accept');
+Route::post('/invite/{user}', [\App\Http\Controllers\Auth\InviteController::class, 'store'])->middleware('throttle:10,1')->name('invite.store');
+Route::post('/invite/{user}/resend', [\App\Http\Controllers\Auth\InviteController::class, 'resend'])->middleware(['auth', 'throttle:10,1'])->name('invite.resend');
 Route::middleware('auth')->group(function () {
     Route::get('/baa/accept', [\App\Http\Controllers\Legal\BaaController::class, 'create'])->name('legal.baa.accept');
     Route::post('/baa/accept', [\App\Http\Controllers\Legal\BaaController::class, 'store'])->name('legal.baa.store');

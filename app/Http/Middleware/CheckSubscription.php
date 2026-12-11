@@ -38,13 +38,23 @@ class CheckSubscription
             }
         }
 
-        $facilityId = session('facility_id') ?? $user->facility_id ?? null;
+        // Facility owners ride on their facility's subscription. Providers pay
+        // for their own plan, so a facility's plan never unlocks a provider.
+        $facilityId = $user->role === 'provider' ? null : ($user->facility_id ?? null);
 
         if ($facilityId) {
             $facility = Facility::find($facilityId);
+            $status = $facility->subscription_status ?? 'inactive';
 
-            if ($facility && in_array(($facility->subscription_status ?? 'inactive'), $allowedStatuses, true)) {
+            if ($status === 'active') {
                 return $next($request);
+            }
+            if ($status === 'trialing' && (! $facility->trial_ends_at || now()->lessThanOrEqualTo($facility->trial_ends_at))) {
+                return $next($request);
+            }
+            if ($facility) {
+                // The facility's plan decides for everyone in it.
+                return redirect()->route('billing.notice');
             }
         }
 

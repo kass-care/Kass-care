@@ -26,27 +26,10 @@ class CaregiverController extends Controller
         return view('facility.caregivers.create');
     }
 
+    /** Add a caregiver: email an invite (recommended) or set a password now. */
     public function store(Request $request)
     {
-        $facilityId = session('facility_id') ?? auth()->user()->facility_id;
-
-        $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:6'],
-        ]);
-
-        User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'role' => 'caregiver',
-            'facility_id' => $facilityId,
-        ]);
-
-        return redirect()
-            ->route('facility.caregivers.index')
-            ->with('success', 'Caregiver created successfully.');
+        return app(\App\Http\Controllers\FacilityCaregiverController::class)->store($request);
     }
 
     public function edit($id)
@@ -71,7 +54,7 @@ class CaregiverController extends Controller
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $caregiver->id],
-            'password' => ['nullable', 'string', 'min:6'],
+            'password' => ['nullable', 'string', 'min:8'],
         ]);
 
         $caregiver->name = $request->name;

@@ -69,27 +69,38 @@ class FacilityCaregiverController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email', 'unique:caregivers,email'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'setup' => ['nullable', 'in:invite,password'],
+            'password' => ['nullable', 'required_if:setup,password', 'string', 'min:8', 'confirmed'],
             'phone' => ['nullable', 'string', 'max:50'],
+            'position' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', 'string', 'max:50'],
         ], [
             'name.required' => 'Caregiver name is required.',
             'email.required' => 'Caregiver email is required.',
             'email.email' => 'Please enter a valid caregiver email.',
             'email.unique' => 'That email is already in use.',
-            'password.required' => 'Password is required.',
-            'password.confirmed' => 'Password confirmation does not match.',
+            'password.required_if' => 'Type a password, or choose "Email an invite" instead.',
+            'password.confirmed' => 'The two passwords do not match.',
         ]);
 
-        DB::transaction(function () use ($validated, $facility) {
+        // Recommended: email an invite so the caregiver picks their own password.
+        $invite = empty($validated['password']);
+
+        $user = DB::transaction(function () use ($validated, $facility, $invite) {
             $user = User::create([
                 'name' => $validated['name'],
-                'email' => $validated['email'],
-                'password' => Hash::make($validated['password']),
+                'email' => strtolower($validated['email']),
+                'password' => Hash::make($invite ? \Illuminate\Support\Str::random(40) : $validated['password']),
                 'role' => 'caregiver',
                 'facility_id' => $facility->id,
                 'organization_id' => $facility->organization_id,
             ]);
+            if (! $invite) {
+                $user->forceFill(['password_set_at' => now()])->save();
+            }
+            if (! empty($validated['phone'])) {
+                $user->forceFill(['phone' => $validated['phone']])->save();
+            }
 
             Caregiver::updateOrCreate(
                 ['user_id' => $user->id],
@@ -97,16 +108,27 @@ class FacilityCaregiverController extends Controller
                     'organization_id' => $facility->organization_id,
                     'facility_id' => $facility->id,
                     'name' => $validated['name'],
-                    'email' => $validated['email'],
+                    'email' => strtolower($validated['email']),
                     'phone' => $validated['phone'] ?? null,
+                    'position' => $validated['position'] ?? null,
                     'status' => $validated['status'] ?? 'Active',
                 ]
             );
+
+            return $user;
         });
+
+        if ($invite) {
+            $sent = \App\Support\Invites::send($user);
+
+            return redirect()->route('facility.caregivers.index')->with($sent ? 'success' : 'error', $sent
+                ? "{$user->name} was added. We emailed an invite to {$user->email} to set their password."
+                : "{$user->name} was added, but the invite email could not be sent. Use \"Send invite again\" on their row.");
+        }
 
         return redirect()
             ->route('facility.caregivers.index')
-            ->with('success', 'Caregiver created successfully.');
+            ->with('success', "{$user->name} was added. Share their password with them privately.");
     }
 
     public function edit(Caregiver $caregiver)

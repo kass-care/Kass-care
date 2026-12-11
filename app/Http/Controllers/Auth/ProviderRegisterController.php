@@ -38,6 +38,12 @@ class ProviderRegisterController extends Controller
 
         Auth::login($user);
 
+        try {
+            $user->notify(new \App\Notifications\WelcomeOwner());
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         return redirect()
             ->route('provider.dashboard')
             ->with('success', 'Welcome to KassCare. Your 30-day provider trial has started.');

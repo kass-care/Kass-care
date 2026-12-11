@@ -75,8 +75,10 @@ class FamilyAccessController extends Controller
             'password' => Hash::make($tempPassword),
         ])->save();
 
+        $emailed = \App\Support\Invites::send($user);
+
         return redirect()->route('kc.family.index')
-            ->with('success', "Family access created for {$user->name}.")
+            ->with('success', "Family access created for {$user->name}." . ($emailed ? " We also emailed them a link to choose their own password." : ''))
             ->with('kc_temp_password', ['email' => $user->email, 'password' => $tempPassword]);
     }
 

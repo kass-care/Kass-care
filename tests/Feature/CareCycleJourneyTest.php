@@ -133,6 +133,64 @@ class CareCycleJourneyTest extends TestCase
         $this->assertSame('signed', ProviderNote::where('visit_id', $pv->id)->value('status'));
     }
 
+    public function test_facility_signup_trial_and_caregiver_invite(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+        $tag = uniqid();
+
+        // Facility sign-up starts a 30-day trial and lands on the facility home, not a payment wall
+        $res = $this->post(route('register-facility.store'), [
+            'facility_name' => "Hillside AFH {$tag}", 'admin_name' => 'Ann Owner', 'admin_email' => "ann{$tag}@example.com",
+            'password' => 'ann-pass-12345', 'password_confirmation' => 'ann-pass-12345', 'plan' => 'facility', 'accept_terms' => '1',
+            'form_started' => \Illuminate\Support\Facades\Crypt::encryptString((string) (time() - 30)),
+        ]);
+        $res->assertRedirect(route('facility.admin.home'));
+        $owner = User::where('email', "ann{$tag}@example.com")->firstOrFail();
+        $this->assertSame('trialing', $owner->facility->subscription_status);
+        $this->assertTrue($owner->facility->trial_ends_at->isFuture());
+        \Illuminate\Support\Facades\Notification::assertSentTo($owner, \App\Notifications\WelcomeOwner::class);
+
+        // BAA first, then the facility pages open under the trial
+        $this->get(route('facility.patients.index'))->assertRedirect(route('legal.baa.accept'));
+        $this->post(route('legal.baa.store'), ['signer_name' => 'Ann Owner', 'signer_title' => 'Owner', 'organization' => "Hillside AFH {$tag}", 'agree' => '1']);
+        $this->get(route('facility.patients.index'))->assertOk();
+        $this->get(route('facility.caregivers.create'))->assertOk()->assertSee('Email them an invite');
+
+        $this->post(route('facility.caregivers.store'), ['name' => 'Ivy Invitee', 'email' => "ivy{$tag}@example.com", 'setup' => 'invite'])
+            ->assertSessionHasNoErrors()->assertSessionHas('success');
+        $ivy = User::where('email', "ivy{$tag}@example.com")->firstOrFail();
+        $this->assertNotNull($ivy->invited_at);
+        $this->assertNull($ivy->password_set_at);
+        $url = null;
+        \Illuminate\Support\Facades\Notification::assertSentTo($ivy, \App\Notifications\AccountInvite::class, function ($n) use (&$url) {
+            $url = $n->url;
+            return true;
+        });
+        $this->get(route('facility.caregivers.index'))->assertOk()->assertSee('Send invite again');
+
+        // Caregiver sets a password from the email link
+        auth()->logout();
+        $this->get($url)->assertOk()->assertSee('Welcome, Ivy Invitee');
+        $this->post($url, ['password' => 'short', 'password_confirmation' => 'short'])->assertSessionHasErrors('password');
+        $this->post($url, ['password' => 'ivy-new-pass-1', 'password_confirmation' => 'ivy-new-pass-1'])->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($ivy);
+        $this->assertNotNull($ivy->fresh()->password_set_at);
+        // Link cannot be reused, and a tampered link is refused
+        auth()->logout();
+        $this->post($url, ['password' => 'hijack-pass-1', 'password_confirmation' => 'hijack-pass-1'])->assertForbidden();
+        $this->get(route('invite.accept', $ivy->id))->assertForbidden();
+
+        // Setting a password yourself also works, and the two must match
+        $this->actingAs($owner)->post(route('facility.caregivers.store'), ['name' => 'Pat Pass', 'email' => "pat{$tag}@example.com", 'setup' => 'password', 'password' => 'pat-pass-123', 'password_confirmation' => 'nope'])
+            ->assertSessionHasErrors('password');
+        $this->post(route('facility.caregivers.store'), ['name' => 'Pat Pass', 'email' => "pat{$tag}@example.com", 'setup' => 'password', 'password' => 'pat-pass-123', 'password_confirmation' => 'pat-pass-123'])
+            ->assertSessionHasNoErrors();
+
+        // An expired trial is sent to billing
+        $owner->facility->forceFill(['trial_ends_at' => now()->subDay()])->save();
+        $this->get(route('facility.patients.index'))->assertRedirect(route('billing.notice'));
+    }
+
     public function test_facilities_cannot_see_each_other(): void
     {
         [$facA, $ownerA] = $this->owner();

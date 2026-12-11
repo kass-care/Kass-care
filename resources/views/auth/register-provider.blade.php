@@ -130,7 +130,7 @@
             <a href="{{ url('/terms') }}" target="_blank" class="font-bold text-indigo-300 underline">
                 Terms & Conditions
             </a>
-            of KassCare and KASS MTV USA LLC. I understand that KassCare is a healthcare operations platform and that I am responsible for lawful clinical use, protecting patient/client data, account security, accurate documentation, billing compliance, and professional use of the platform. I also understand that my 30-day provider trial may convert to a paid subscription and that access may be suspended or terminated for non-payment, misuse, fraud, abuse, or violation of these terms.
+            and <a href="{{ route('privacy') }}" target="_blank" class="font-bold text-indigo-300 underline">Privacy Policy</a> of KassCare and KASS MTV USA LLC. I understand that I will be asked to accept the <a href="{{ route('legal.baa') }}" target="_blank" class="font-bold text-indigo-300 underline">Business Associate Agreement</a> before adding patients. I understand that KassCare is a healthcare operations platform and that I am responsible for lawful clinical use, protecting patient/client data, account security, accurate documentation, billing compliance, and professional use of the platform. I also understand that my 30-day provider trial may convert to a paid subscription and that access may be suspended or terminated for non-payment, misuse, fraud, abuse, or violation of these terms.
         </span>
     </label>
 

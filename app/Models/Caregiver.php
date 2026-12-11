@@ -18,6 +18,7 @@ class Caregiver extends Model
         'name',
         'email',
         'phone',
+        'position',
         'status',
     ];
 
