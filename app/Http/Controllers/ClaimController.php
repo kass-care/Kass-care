@@ -52,6 +52,18 @@ class ClaimController extends Controller
         abort_if(!$user, 403, 'Unauthorized.');
 
         $claim = $this->ownedClaim($id)->load(['client', 'visit', 'providerNote', 'facility', 'insurance', 'provider']);
+
+        // A draft made before the fee was set picks the fee up automatically.
+        if ($claim->status === 'draft' && (float) $claim->billed_amount <= 0 && $claim->cpt_code) {
+            $fee = ($claim->provider ?? $user)->feeFor($claim->cpt_code);
+            if ($fee) {
+                $claim->update([
+                    'billed_amount' => $fee,
+                    'estimated_amount' => $claim->estimated_amount ?: $fee,
+                ]);
+            }
+        }
+
         $healthProblems = $claim->healthProblems();
         $testMode = ! app(ClearinghouseService::class)->isLive();
         $insurances = $claim->client_id
