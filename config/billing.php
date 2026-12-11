@@ -30,10 +30,11 @@ return [
     'claimmd' => [
         'account_key' => env('CLAIMMD_ACCOUNT_KEY'),
         'base_url' => env('CLAIMMD_BASE_URL', 'https://svc.claim.md'),
-        // Envelope details on the 837P file. Confirm the receiver ID with Claim.MD support.
+        // Envelope details on the 837P file, per Claim.MD's 837 companion guide:
+        // receiver (ISA08/GS03) is CLAIMMD with qualifier ZZ; sender is the Claim.MD account number.
         'receiver_id' => env('CLAIMMD_RECEIVER_ID', 'CLAIMMD'),
         'receiver_name' => env('CLAIMMD_RECEIVER_NAME', 'CLAIM.MD'),
-        'submitter_id' => env('CLAIMMD_SUBMITTER_ID', 'KASSCARE'),
+        'submitter_id' => env('CLAIMMD_SUBMITTER_ID', '35808'),
         'submitter_name' => env('CLAIMMD_SUBMITTER_NAME', 'KASS MTV USA LLC'),
         'contact_name' => env('CLAIMMD_CONTACT_NAME', 'KASSCARE BILLING'),
         'contact_phone' => env('CLAIMMD_CONTACT_PHONE', '2066028000'),
