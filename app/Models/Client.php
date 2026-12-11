@@ -92,21 +92,27 @@ class Client extends Model
             }
 
             if ($user->role === 'provider') {
-                $selectedFacilityId = session('facility_id') ?? $user->facility_id;
+                // Their own patients, plus residents of the facility they are
+                // working in, or of any facility they are linked to.
+                $selectedFacilityId = \App\Support\Tenant::selectedFacilityId($user);
+                $facilityIds = $selectedFacilityId ? [$selectedFacilityId] : $user->linkedFacilityIds();
 
-                $query->where(function ($providerQuery) use ($user, $selectedFacilityId) {
-                    $providerQuery->where('provider_id', $user->id);
+                $query->where(function ($providerQuery) use ($user, $facilityIds) {
+                    $providerQuery->where($providerQuery->getModel()->getTable() . '.provider_id', $user->id);
 
-                    if (!empty($selectedFacilityId)) {
-                        $providerQuery->orWhere('facility_id', $selectedFacilityId);
+                    if (!empty($facilityIds)) {
+                        $providerQuery->orWhereIn($providerQuery->getModel()->getTable() . '.facility_id', $facilityIds);
                     }
                 });
 
                 return;
             }
 
+            // Everyone else sees only their own facility; no facility means nothing.
             if (!empty($user->facility_id)) {
-                $query->where('facility_id', $user->facility_id);
+                $query->where($query->getModel()->getTable() . '.facility_id', $user->facility_id);
+            } else {
+                $query->whereRaw('1 = 0');
             }
         });
     }

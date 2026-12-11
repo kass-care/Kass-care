@@ -61,9 +61,20 @@ class MedicationController extends Controller
             abort_if(!$diagnosisBelongsToClient, 403, 'Diagnosis does not belong to this patient.');
         }
 
-        $approvalStatus = $user->role === 'provider' || $user->role === 'super_admin'
-            ? 'approved'
-            : 'pending';
+        // Providers' own orders are approved at once. When the facility works
+        // with a KassCare provider, owner-entered medications wait for that
+        // provider's approval. Facilities without a KassCare provider enter
+        // medications straight from the prescription, so caregivers can give them.
+        $facilityHasProvider = $client->facility_id && (
+            \Illuminate\Support\Facades\DB::table('facility_provider')->where('facility_id', $client->facility_id)->exists()
+            || \App\Models\Facility::whereKey($client->facility_id)->whereNotNull('provider_id')->exists()
+        );
+
+        $approvalStatus = match (true) {
+            in_array($user->role, ['provider', 'super_admin'], true) => 'approved',
+            $facilityHasProvider => 'pending',
+            default => 'approved',
+        };
 
         $status = $approvalStatus === 'approved'
             ? ($validated['status'] ?? 'active')
@@ -97,6 +108,8 @@ class MedicationController extends Controller
 
         return redirect()
             ->back()
-            ->with('success', 'Medication submitted for provider approval.');
+            ->with('success', $approvalStatus === 'pending'
+                ? 'Medication submitted for provider approval. It appears on the eMAR once approved.'
+                : 'Medication added. It now appears on the eMAR.');
     }
 }

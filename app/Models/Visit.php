@@ -89,17 +89,22 @@ class Visit extends Model
             }
 
             if ($user->role === 'provider') {
-                $selectedFacilityId = session('facility_id') ?? $user->facility_id;
+                $selectedFacilityId = \App\Support\Tenant::selectedFacilityId($user);
+                $facilityIds = $selectedFacilityId ? [$selectedFacilityId] : $user->linkedFacilityIds();
+                $table = $query->getModel()->getTable();
 
-                if (!empty($selectedFacilityId)) {
-                    $query->where('facility_id', $selectedFacilityId);
-                }
+                $query->where(function ($q) use ($user, $facilityIds, $table) {
+                    $q->whereIn($table . '.facility_id', $facilityIds ?: [0]);
+                    $q->orWhere($table . '.provider_id', $user->id);
+                });
 
                 return;
             }
 
             if (!empty($user->facility_id)) {
-                $query->where('facility_id', $user->facility_id);
+                $query->where($query->getModel()->getTable() . '.facility_id', $user->facility_id);
+            } else {
+                $query->whereRaw('1 = 0');
             }
         });
     }

@@ -13,7 +13,7 @@
     </div>
 
     <div class="bg-white shadow-lg rounded-xl p-6">
-        <form action="{{ route('facilities.store') }}" method="POST">
+        <form action="{{ route('admin.facilities.store') }}" method="POST">
             @csrf
 
             <div class="mb-4">

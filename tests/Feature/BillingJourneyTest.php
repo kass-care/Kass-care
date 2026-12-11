@@ -37,7 +37,7 @@ class BillingJourneyTest extends TestCase
 
     private function provider(array $extra = []): User
     {
-        return User::forceCreate(array_merge([
+        $u = User::forceCreate(array_merge([
             'name' => 'Grace Wanjiru',
             'email' => 'grace' . uniqid() . '@example.com',
             'password' => Hash::make('secret-pass-123'),
@@ -45,6 +45,9 @@ class BillingJourneyTest extends TestCase
             'plan' => 'provider_pro',
             'subscription_status' => 'active',
         ], $extra));
+        \App\Models\LegalAcceptance::record($u, 'baa', ['signer_title' => 'Physician', 'organization' => 'Test practice']);
+
+        return $u;
     }
 
     private function world(): array

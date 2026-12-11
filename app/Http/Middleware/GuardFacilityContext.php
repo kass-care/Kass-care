@@ -1,0 +1,28 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Support\Tenant;
+use Closure;
+use Illuminate\Http\Request;
+
+/** Drops a selected facility from the session if this user may not use it. */
+class GuardFacilityContext
+{
+    public function handle(Request $request, Closure $next)
+    {
+        $user = $request->user();
+        if ($user && $request->hasSession()) {
+            $selected = $request->session()->get('facility_id');
+            if ($selected && ! Tenant::mayAccess($user, $selected)) {
+                $request->session()->forget(['facility_id', 'facility_name']);
+            }
+            // Owners, caregivers and family always work in their own facility.
+            if (! in_array($user->role, ['super_admin', 'provider'], true) && $user->facility_id) {
+                $request->session()->put('facility_id', (int) $user->facility_id);
+            }
+        }
+
+        return $next($request);
+    }
+}

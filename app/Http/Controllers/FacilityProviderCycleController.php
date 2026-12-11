@@ -10,9 +10,59 @@ use Illuminate\Http\Request;
 
 class FacilityProviderCycleController extends Controller
 {
+    /** Facilities this user may see: all for super admin, their own for an owner, linked ones for a provider. */
+    private function allowedFacilityIds(): ?array
+    {
+        $user = auth()->user();
+        if ($user->role === 'super_admin') {
+            return null; // no limit
+        }
+        if ($user->role === 'provider') {
+            return $user->linkedFacilityIds();
+        }
+
+        return array_filter([(int) (session('facility_id') ?? $user->facility_id)]);
+    }
+
+    private function facilities()
+    {
+        $ids = $this->allowedFacilityIds();
+
+        return Facility::when($ids !== null, fn ($q) => $q->whereIn('id', $ids ?: [0]))->orderBy('name')->get();
+    }
+
+    private function providers()
+    {
+        $ids = $this->allowedFacilityIds();
+        $q = User::where('role', 'provider')->orderBy('name');
+        if ($ids !== null) {
+            $linked = \Illuminate\Support\Facades\DB::table('facility_provider')->whereIn('facility_id', $ids ?: [0])->pluck('provider_id')
+                ->merge(Facility::whereIn('id', $ids ?: [0])->whereNotNull('provider_id')->pluck('provider_id'))
+                ->push(auth()->user()->role === 'provider' ? auth()->id() : 0);
+            $q->whereIn('id', $linked->unique()->all());
+        }
+
+        return $q->get();
+    }
+
+    private function authorizeCycle(FacilityProviderCycle $cycle): void
+    {
+        $ids = $this->allowedFacilityIds();
+        abort_unless($ids === null || in_array((int) $cycle->facility_id, $ids, true), 404);
+    }
+
+    private function facilityRule(): array
+    {
+        $ids = $this->allowedFacilityIds();
+
+        return ['required', 'exists:facilities,id', $ids === null ? 'integer' : \Illuminate\Validation\Rule::in($ids)];
+    }
+
     public function index()
     {
+        $ids = $this->allowedFacilityIds();
         $cycles = FacilityProviderCycle::with(['facility', 'provider'])
+            ->when($ids !== null, fn ($q) => $q->whereIn('facility_id', $ids ?: [0]))
             ->orderBy('next_due_at')
             ->get();
 
@@ -32,8 +82,8 @@ class FacilityProviderCycleController extends Controller
 
     public function create()
     {
-        $facilities = Facility::orderBy('name')->get();
-        $providers = User::where('role', 'provider')->orderBy('name')->get();
+        $facilities = $this->facilities();
+        $providers = $this->providers();
 
         return view('facility-provider-cycles.create', compact('facilities', 'providers'));
     }
@@ -41,7 +91,7 @@ class FacilityProviderCycleController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'facility_id' => ['required', 'exists:facilities,id'],
+            'facility_id' => $this->facilityRule(),
             'provider_id' => ['nullable', 'exists:users,id'],
             'review_interval_days' => ['required', 'integer', 'min:1'],
             'last_completed_at' => ['nullable', 'date'],
@@ -78,8 +128,9 @@ class FacilityProviderCycleController extends Controller
 
     public function edit(FacilityProviderCycle $facilityProviderCycle)
     {
-        $facilities = Facility::orderBy('name')->get();
-        $providers = User::where('role', 'provider')->orderBy('name')->get();
+        $this->authorizeCycle($facilityProviderCycle);
+        $facilities = $this->facilities();
+        $providers = $this->providers();
 
         return view('facility-provider-cycles.edit', [
             'cycle' => $facilityProviderCycle,
@@ -90,8 +141,9 @@ class FacilityProviderCycleController extends Controller
 
     public function update(Request $request, FacilityProviderCycle $facilityProviderCycle)
     {
+        $this->authorizeCycle($facilityProviderCycle);
         $validated = $request->validate([
-            'facility_id' => ['required', 'exists:facilities,id'],
+            'facility_id' => $this->facilityRule(),
             'provider_id' => ['nullable', 'exists:users,id'],
             'review_interval_days' => ['required', 'integer', 'min:1'],
             'last_completed_at' => ['nullable', 'date'],
@@ -130,6 +182,7 @@ class FacilityProviderCycleController extends Controller
 
     public function destroy(FacilityProviderCycle $facilityProviderCycle)
     {
+        $this->authorizeCycle($facilityProviderCycle);
         $facilityProviderCycle->delete();
 
         return redirect()

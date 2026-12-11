@@ -104,12 +104,13 @@ public function index()
 
         $user = auth()->user();
 
-        $facilityIds = DB::table('facility_provider')
-            ->where('provider_id', $user->id)
-            ->pluck('facility_id');
+        // The people at this visit's facility (super admins manage every facility).
+        $facilityIds = $user->role === 'super_admin'
+            ? collect([$visit->facility_id])
+            : DB::table('facility_provider')->where('provider_id', $user->id)->pluck('facility_id');
 
-        $clients = Client::whereIn('facility_id', $facilityIds)->get();
-        $caregivers = Caregiver::whereIn('facility_id', $facilityIds)->get();
+        $clients = Client::withoutGlobalScopes()->whereIn('facility_id', $facilityIds)->orderBy('name')->get();
+        $caregivers = Caregiver::withoutGlobalScopes()->whereIn('facility_id', $facilityIds)->orderBy('name')->get();
 
         return view('facility.visits.edit', compact('visit', 'clients', 'caregivers'));
     }

@@ -53,16 +53,16 @@ class Alert extends Model
                 return;
             }
 
-            $facilityId = session('facility_id') ?? $user->facility_id;
+            $selected = \App\Support\Tenant::selectedFacilityId($user);
+            $facilityIds = $selected ? [$selected] : (\App\Support\Tenant::allowedFacilityIds($user) ?? []);
 
-            if (!empty($facilityId)) {
-                $query->where(function (Builder $q) use ($facilityId) {
-                    $q->where('facility_id', $facilityId)
-                      ->orWhereHas('visit', function (Builder $visitQuery) use ($facilityId) {
-                          $visitQuery->where('facility_id', $facilityId);
-                      });
-                });
-            }
+            // No facility means nothing (fail closed).
+            $query->where(function (Builder $q) use ($facilityIds) {
+                $q->whereIn('facility_id', $facilityIds ?: [0])
+                  ->orWhereHas('visit', function (Builder $visitQuery) use ($facilityIds) {
+                      $visitQuery->whereIn('facility_id', $facilityIds ?: [0]);
+                  });
+            });
         });
     }
 

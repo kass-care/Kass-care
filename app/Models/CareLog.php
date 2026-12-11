@@ -47,13 +47,8 @@ class CareLog extends Model
             }
 
             if ($user->role === 'provider') {
-                $selectedFacilityId = session('facility_id') ?? $user->facility_id;
-
-                if (!empty($selectedFacilityId)) {
-                    $query->whereHas('visit', function (Builder $visitQuery) use ($selectedFacilityId) {
-                        $visitQuery->where('facility_id', $selectedFacilityId);
-                    });
-                }
+                // Visit's own filter limits providers to their facilities and visits.
+                $query->whereHas('visit');
 
                 return;
             }
@@ -62,6 +57,8 @@ class CareLog extends Model
                 $query->whereHas('visit', function (Builder $visitQuery) use ($user) {
                     $visitQuery->where('facility_id', $user->facility_id);
                 });
+            } else {
+                $query->whereRaw('1 = 0');
             }
         });
 

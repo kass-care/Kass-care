@@ -76,6 +76,11 @@ Route::post('/register-facility', [FacilityOnboardingController::class, 'store']
 
 Route::view('/terms', 'legal.terms')->name('terms');
 Route::view('/privacy', 'privacy')->name('privacy');
+Route::get('/baa', [\App\Http\Controllers\Legal\BaaController::class, 'show'])->name('legal.baa');
+Route::middleware('auth')->group(function () {
+    Route::get('/baa/accept', [\App\Http\Controllers\Legal\BaaController::class, 'create'])->name('legal.baa.accept');
+    Route::post('/baa/accept', [\App\Http\Controllers\Legal\BaaController::class, 'store'])->name('legal.baa.store');
+});
 
 Route::get('/', function () {
     return view('welcome');
@@ -96,9 +101,9 @@ Route::middleware('auth')->group(function () {
 
         abort_if(!$user, 403, 'Unauthorized.');
 
-        if ($user->role === 'caregiver') {
-            abort(403, 'Caregivers cannot switch facility context.');
-        }
+        // Only facilities this user is allowed to work in (a provider's linked
+        // facilities, an owner's own facility, any facility for super admin).
+        abort_unless(\App\Support\Tenant::mayAccess($user, $facility->id), 403, 'You do not have access to that facility.');
 
         session([
             'facility_id' => $facility->id,
@@ -440,22 +445,25 @@ Route::middleware(['auth', 'role:super_admin'])
 // ========================
 // FACILITY VISITS
 // ========================
-Route::get('/visits', [FacilityVisitController::class, 'index'])->name('visits.index');
-Route::get('/visits/create', [FacilityVisitController::class, 'create'])->name('visits.create');
-Route::post('/visits', [FacilityVisitController::class, 'store'])->name('visits.store');
-Route::get('/facility/visits/create', [FacilityVisitController::class, 'create'])
-    ->name('facility.visits.create');
-Route::post('/facility/visits', [FacilityVisitController::class, 'store'])
-    ->name('facility.visits.store');
-Route::get('/facility/visits/{visit}', [FacilityVisitController::class, 'show'])->name('facility.visits.show');
-Route::get('/facility/visits', [FacilityVisitController::class, 'index'])
-    ->name('facility.visits.index');
+// Signed-in facility owners and KassCare staff only (these were open to anyone before).
+Route::middleware(['auth', 'role:admin,super_admin'])->group(function () {
+    Route::get('/visits', [FacilityVisitController::class, 'index'])->name('visits.index');
+    Route::get('/visits/create', [FacilityVisitController::class, 'create'])->name('visits.create');
+    Route::post('/visits', [FacilityVisitController::class, 'store'])->name('visits.store');
+    Route::get('/facility/visits/create', [FacilityVisitController::class, 'create'])
+        ->name('facility.visits.create');
+    Route::post('/facility/visits', [FacilityVisitController::class, 'store'])
+        ->name('facility.visits.store');
+    Route::get('/facility/visits/{visit}', [FacilityVisitController::class, 'show'])->name('facility.visits.show');
+    Route::get('/facility/visits', [FacilityVisitController::class, 'index'])
+        ->name('facility.visits.index');
 
-// ========================
-// PROVIDERS (Facility Assignments)
-// ========================
-Route::get('/providers', [FacilityProviderController::class, 'index'])->name('providers.index');
-Route::post('/providers', [FacilityProviderController::class, 'store'])->name('providers.store');
+    // ========================
+    // PROVIDERS (Facility Assignments)
+    // ========================
+    Route::get('/providers', [FacilityProviderController::class, 'index'])->name('providers.index');
+    Route::post('/providers', [FacilityProviderController::class, 'store'])->name('providers.store');
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -870,7 +878,7 @@ Route::middleware(['auth', 'role:caregiver'])
         Route::get('/check-out/{visit}', [CaregiverController::class, 'checkOut'])
             ->name('checkout');
 
-        Route::post('/check-out/{visit}', [CaregiverController::class, 'checkoutSave'])
+        Route::post('/check-out/{visit}', [CaregiverController::class, 'storeCheckOut'])
             ->name('checkout.save');
 
         Route::get('/care-logs', [CareLogController::class, 'index'])

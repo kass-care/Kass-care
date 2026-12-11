@@ -12,10 +12,11 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
-    Route::get('register', [RegisteredUserController::class, 'create'])
-        ->name('register');
-
-    Route::post('register', [RegisteredUserController::class, 'store']);
+    // The old generic sign-up made accounts with no facility and an owner role.
+    // Everyone now signs up as a facility or a provider; caregivers and family
+    // are invited by their facility.
+    Route::get('register', fn () => redirect()->route('register-facility'))->name('register');
+    Route::post('register', fn () => redirect()->route('register-facility'));
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
