@@ -25,6 +25,10 @@ class Shift extends Model
     'clock_in_longitude',
 	'clock_out_latitude',
 	'clock_out_longitude',
+	'clock_in_location_status',
+	'clock_in_distance_m',
+	'clock_out_location_status',
+	'clock_out_distance_m',
 ]; 
 
     protected $casts = [

@@ -162,7 +162,15 @@ private function caregiverVisitQuery()
             $this->setVisitValueIfColumnExists($visit, 'check_in_longitude', $request->longitude);
         }
 
+        $geo = \App\Support\Geo::check($visit->facility_id ? \App\Models\Facility::find($visit->facility_id) : null, $request->latitude, $request->longitude);
+        $this->setVisitValueIfColumnExists($visit, 'check_in_location_status', $geo['status']);
+        $this->setVisitValueIfColumnExists($visit, 'check_in_distance_m', $geo['distance']);
+
         $visit->save();
+
+        if ($visit->facility_id) {
+            \App\Support\Geo::alertIfNeeded($geo, (int) $visit->facility_id, 'visit check-in', auth()->user()->name, $visit->id, $visit->client_id);
+        }
 
         return redirect()
             ->route('caregiver.visits')
@@ -238,7 +246,15 @@ if (!$hasCareLog) {
             $this->setVisitValueIfColumnExists($visit, 'check_out_longitude', $request->longitude);
         }
 
+        $geo = \App\Support\Geo::check($visit->facility_id ? \App\Models\Facility::find($visit->facility_id) : null, $request->latitude, $request->longitude);
+        $this->setVisitValueIfColumnExists($visit, 'check_out_location_status', $geo['status']);
+        $this->setVisitValueIfColumnExists($visit, 'check_out_distance_m', $geo['distance']);
+
         $visit->save();
+
+        if ($visit->facility_id) {
+            \App\Support\Geo::alertIfNeeded($geo, (int) $visit->facility_id, 'visit check-out', auth()->user()->name, $visit->id, $visit->client_id);
+        }
 
         $adls = array_filter([
             'tasks_completed' => $request->tasks_completed,

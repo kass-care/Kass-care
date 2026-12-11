@@ -45,6 +45,7 @@ class User extends Authenticatable
         'tax_id' => 'encrypted',
         'fee_schedule' => 'array',
         'invited_at' => 'datetime',
+        'deactivated_at' => 'datetime',
         'password_set_at' => 'datetime',
     ];
 

@@ -32,9 +32,9 @@
                                     <td class="p-3">{{ $visit->caregiver->name ?? 'Unassigned' }}</td>
                                     <td class="p-3">{{ $visit->status ?? 'N/A' }}</td>
                                     <td class="p-3">
-                                        <a href="{{ route('admin.visits.assign', $visit->id) }}"
+                                        <a href="{{ route('admin.visits.edit', $visit->id) }}"
                                            class="text-indigo-600 hover:underline">
-                                            Assign Caregiver
+                                            Edit / assign caregiver
                                         </a>
                                     </td>
                                 </tr>

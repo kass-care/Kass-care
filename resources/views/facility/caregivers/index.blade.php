@@ -48,9 +48,11 @@
                         </td>
 
                         <td class="px-6 py-4 text-sm">
-                            <span class="inline-flex rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
-                                Caregiver
-                            </span>
+                            @if($caregiver->deactivated_at ?? null)
+                                <span class="inline-flex rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600">Inactive</span>
+                            @else
+                                <span class="inline-flex rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">Active</span>
+                            @endif
                         </td>
 
                         <td class="px-6 py-4 text-right text-sm font-medium">
@@ -66,16 +68,21 @@
                                 Edit
                             </a>
 
-                            <form action="{{ route('facility.caregivers.destroy', $caregiver->id) }}"
-                                  method="POST"
-                                  class="inline-block"
-                                  onsubmit="return confirm('Delete this caregiver?')">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="text-red-600 hover:text-red-800">
-                                    Delete
-                                </button>
-                            </form>
+                            @if($caregiver->deactivated_at ?? null)
+                                <form action="{{ route('facility.caregivers.reactivate', $caregiver->id) }}" method="POST" class="inline-block">
+                                    @csrf
+                                    <button type="submit" class="text-teal-700 hover:text-teal-900">Reactivate</button>
+                                </form>
+                            @else
+                                <form action="{{ route('facility.caregivers.destroy', $caregiver->id) }}"
+                                      method="POST"
+                                      class="inline-block"
+                                      onsubmit="return confirm('Deactivate this caregiver? They will no longer be able to sign in. Their records are kept.')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="text-red-600 hover:text-red-800">Deactivate</button>
+                                </form>
+                            @endif
                         </td>
                     </tr>
                 @empty

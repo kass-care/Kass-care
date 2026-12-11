@@ -15,7 +15,8 @@ class CaregiverController extends Controller
 
         $caregivers = User::where('role', 'caregiver')
             ->where('facility_id', $facilityId)
-            ->latest()
+            ->orderByRaw('deactivated_at is not null')
+            ->orderBy('name')
             ->get();
 
         return view('facility.caregivers.index', compact('caregivers'));
@@ -71,6 +72,10 @@ class CaregiverController extends Controller
             ->with('success', 'Caregiver updated successfully.');
     }
 
+    /**
+     * "Remove" a caregiver: deactivate, never delete. Their visits, care logs
+     * and medication records must stay for inspections and audits.
+     */
     public function destroy($id)
     {
         $facilityId = session('facility_id') ?? auth()->user()->facility_id;
@@ -79,10 +84,25 @@ class CaregiverController extends Controller
             ->where('facility_id', $facilityId)
             ->findOrFail($id);
 
-        $caregiver->delete();
+        $caregiver->forceFill(['deactivated_at' => now(), 'remember_token' => null])->save();
+        \App\Models\Caregiver::where('user_id', $caregiver->id)->update(['status' => 'Inactive']);
 
         return redirect()
             ->route('facility.caregivers.index')
-            ->with('success', 'Caregiver deleted successfully.');
+            ->with('success', "{$caregiver->name} was deactivated and can no longer sign in. Their records are kept.");
+    }
+
+    public function reactivate($id)
+    {
+        $facilityId = session('facility_id') ?? auth()->user()->facility_id;
+
+        $caregiver = User::where('role', 'caregiver')
+            ->where('facility_id', $facilityId)
+            ->findOrFail($id);
+
+        $caregiver->forceFill(['deactivated_at' => null])->save();
+        \App\Models\Caregiver::where('user_id', $caregiver->id)->update(['status' => 'Active']);
+
+        return back()->with('success', "{$caregiver->name} is active again.");
     }
 }

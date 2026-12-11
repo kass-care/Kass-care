@@ -84,6 +84,7 @@ class KassNav
                     ['Medication record (MAR)', 'pill', ['facility.mar.index']],
                     ['Caregiver activity', 'activity', ['facility.caregiver.activity', 'caregiver.activity']],
                     ['Provider rounds', 'repeat', ['facility-provider-cycles.index']],
+                    ['Home location (visit check)', 'building', ['facility.location.edit']],
                     ['Pharmacy', 'pill', ['pharmacy.index']],
                 ],
                 'Admissions & compliance' => [

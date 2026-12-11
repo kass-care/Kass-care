@@ -33,23 +33,23 @@ class CaregiverShiftController extends Controller
         $this->authorizeShift($shift, $user->id);
 
         $validated = $request->validate([
-            'latitude' => ['required', 'numeric'],
-            'longitude' => ['required', 'numeric'],
+            'latitude' => ['nullable', 'numeric'],
+            'longitude' => ['nullable', 'numeric'],
         ]);
 
-        $this->ensureInsideFacilityGeofence(
-            $shift,
-            (float) $validated['latitude'],
-            (float) $validated['longitude']
-        );
+        // Record and flag the location; never block a caregiver from working.
+        $geo = \App\Support\Geo::check($shift->facility, $validated['latitude'] ?? null, $validated['longitude'] ?? null);
 
         if (!$shift->clock_in_at) {
             $shift->update([
                 'clock_in_at' => now(),
                 'clock_in_latitude' => $validated['latitude'],
                 'clock_in_longitude' => $validated['longitude'],
+                'clock_in_location_status' => $geo['status'],
+                'clock_in_distance_m' => $geo['distance'],
                 'status' => 'active',
             ]);
+            \App\Support\Geo::alertIfNeeded($geo, (int) $shift->facility_id, 'shift clock-in', $user->name);
         }
 
         return back()->with('success', 'Shift clock-in recorded successfully.');
@@ -70,23 +70,23 @@ class CaregiverShiftController extends Controller
         );
 
         $validated = $request->validate([
-            'latitude' => ['required', 'numeric'],
-            'longitude' => ['required', 'numeric'],
+            'latitude' => ['nullable', 'numeric'],
+            'longitude' => ['nullable', 'numeric'],
         ]);
 
-        $this->ensureInsideFacilityGeofence(
-            $shift,
-            (float) $validated['latitude'],
-            (float) $validated['longitude']
-        );
+        // Record and flag the location; never block a caregiver from working.
+        $geo = \App\Support\Geo::check($shift->facility, $validated['latitude'] ?? null, $validated['longitude'] ?? null);
 
         if (!$shift->clock_out_at) {
             $shift->update([
                 'clock_out_at' => now(),
                 'clock_out_latitude' => $validated['latitude'],
                 'clock_out_longitude' => $validated['longitude'],
+                'clock_out_location_status' => $geo['status'],
+                'clock_out_distance_m' => $geo['distance'],
                 'status' => 'completed',
             ]);
+            \App\Support\Geo::alertIfNeeded($geo, (int) $shift->facility_id, 'shift clock-out', $user->name);
         }
 
         return back()->with('success', 'Shift clock-out recorded successfully.');

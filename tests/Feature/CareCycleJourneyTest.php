@@ -238,6 +238,63 @@ class CareCycleJourneyTest extends TestCase
         $this->get(route('facility.care-plans.create', $resident->id))->assertNotFound();
     }
 
+    public function test_visit_location_check_and_caregiver_deactivation(): void
+    {
+        [$facility, $owner, $tag] = $this->owner();
+        $client = Client::withoutGlobalScopes()->forceCreate(['name' => 'Agnes W', 'facility_id' => $facility->id]);
+        $cg = User::forceCreate(['name' => 'Cara', 'email' => "cara{$tag}@example.com", 'password' => Hash::make('cara-pass-1234'), 'role' => 'caregiver', 'facility_id' => $facility->id]);
+        $mk = fn () => Visit::withoutGlobalScopes()->forceCreate(['client_id' => $client->id, 'facility_id' => $facility->id, 'caregiver_id' => $cg->id, 'visit_date' => now()->toDateString(), 'start_time' => now(), 'status' => 'scheduled']);
+
+        // Owner saves the home location (Vancouver WA), 500 ft
+        $this->actingAs($owner)->get(route('facility.location.edit'))->assertOk()->assertSee('Use my current location');
+        $this->put(route('facility.location.update'), ['latitude' => '45.6995', 'longitude' => '-122.6587', 'radius_feet' => 500])->assertSessionHasNoErrors();
+        $this->assertEquals(152, $facility->fresh()->allowed_radius_meters);
+
+        // At the home: fine. 2 km away: flagged with an alert. No GPS: flagged.
+        $v1 = $mk(); $v2 = $mk(); $v3 = $mk();
+        $this->actingAs($cg)->post(route('caregiver.checkin.store', $v1->id), ['latitude' => '45.6996', 'longitude' => '-122.6588']);
+        $this->post(route('caregiver.checkin.store', $v2->id), ['latitude' => '45.7180', 'longitude' => '-122.6587']);
+        $this->post(route('caregiver.checkin.store', $v3->id), []);
+        $this->assertSame('ok', $v1->fresh()->check_in_location_status);
+        $this->assertSame('far', $v2->fresh()->check_in_location_status);
+        $this->assertGreaterThan(1900, $v2->fresh()->check_in_distance_m);
+        $this->assertSame('no_gps', $v3->fresh()->check_in_location_status);
+        $this->assertSame(2, \App\Models\Alert::withoutGlobalScopes()->where('facility_id', $facility->id)->where('type', 'evv_location')->count());
+        $this->actingAs($owner)->get(route('facility.location.edit'))->assertSee('Agnes W')->assertSee('Away from the home');
+        $this->get(route('facility.visits.index'))->assertOk()->assertSee('Check location');
+
+        // Deactivate keeps the records and blocks sign-in; reactivate restores
+        $this->delete(route('facility.caregivers.destroy', $cg->id))->assertSessionHas('success');
+        $this->assertNotNull($cg->fresh()->deactivated_at);
+        $this->assertTrue(User::whereKey($cg->id)->exists());
+        $this->get(route('facility.caregivers.index'))->assertSee('Reactivate');
+        $this->get(route('facility.visits.create'))->assertOk()->assertDontSee("cara{$tag}@example.com");
+        auth()->logout();
+        $this->post('/login', ['email' => "cara{$tag}@example.com", 'password' => 'cara-pass-1234'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->actingAs($cg->fresh())->get(route("caregiver.dashboard"))->assertRedirect(route("login"));
+        $this->actingAs($owner)->post(route('facility.caregivers.reactivate', $cg->id));
+        $this->assertNull($cg->fresh()->deactivated_at);
+    }
+
+    public function test_trial_reminders_and_restart(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+        [$facility, $owner] = $this->owner();
+        $facility->forceFill(['subscription_status' => 'trialing', 'trial_ends_at' => now()->addDays(7)->setTime(12, 0)])->save();
+        $this->artisan('kasscare:trial-reminders')->assertSuccessful();
+        \Illuminate\Support\Facades\Notification::assertSentTo($owner, \App\Notifications\TrialEnding::class, fn ($n) => $n->daysLeft === 7);
+
+        $stuck = Facility::forceCreate(['name' => 'Stuck AFH ' . uniqid(), 'subscription_status' => 'pending', 'plan' => 'facility']);
+        $o = User::forceCreate(['name' => 'Stuck Owner', 'email' => 's' . uniqid() . '@example.com', 'password' => Hash::make('x-pass-123456'), 'role' => 'admin', 'facility_id' => $stuck->id, 'subscription_status' => 'pending']);
+        $this->artisan('kasscare:restart-trials', ['--facility' => [$stuck->id]])->assertSuccessful();
+        $this->assertSame('pending', $stuck->fresh()->subscription_status); // list only
+        $this->artisan('kasscare:restart-trials', ['--facility' => [$stuck->id], '--go' => true])->assertSuccessful();
+        $this->assertSame('trialing', $stuck->fresh()->subscription_status);
+        $this->assertTrue($stuck->fresh()->trial_ends_at->isFuture());
+        \Illuminate\Support\Facades\Notification::assertSentTo($o, \App\Notifications\TrialRestarted::class);
+    }
+
     public function test_facilities_cannot_see_each_other(): void
     {
         [$facA, $ownerA] = $this->owner();

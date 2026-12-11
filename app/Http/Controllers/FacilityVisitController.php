@@ -35,7 +35,7 @@ class FacilityVisitController extends Controller
 
         $clients = Client::where('facility_id', $facilityId)->orderBy('name')->get();
 
-       $caregivers = User::where('role', 'caregiver')
+       $caregivers = User::where('role', 'caregiver')->whereNull('deactivated_at')
     ->where('facility_id', $facilityId)
     ->orderBy('name')
     ->get();
@@ -71,7 +71,7 @@ class FacilityVisitController extends Controller
 
         $clients = Client::where('facility_id', $facilityId)->orderBy('name')->get();
 
-        $caregivers = User::where('role', 'caregiver')
+        $caregivers = User::where('role', 'caregiver')->whereNull('deactivated_at')
     ->where('facility_id', $facilityId)
     ->orderBy('name')
     ->get();
@@ -117,6 +117,7 @@ $dutyTemplates = DutyTemplate::whereNull('facility_id')
 ]);
 $caregivers = User::whereIn('id', $validated['caregiver_ids'])
     ->where('role', 'caregiver')
+    ->whereNull('deactivated_at')
     ->where('facility_id', $facilityId)
     ->get();
 
@@ -159,7 +160,7 @@ $visit->caregivers()->sync($caregivers->pluck('id')->toArray());
         $facility = Facility::findOrFail($facilityId);
 
         $clients = Client::where('facility_id', $facilityId)->orderBy('name')->get();
-        $caregivers = User::where('role', 'caregiver')
+        $caregivers = User::where('role', 'caregiver')->whereNull('deactivated_at')
     ->where('facility_id', $facilityId)
     ->orderBy('name')
     ->get();
@@ -193,7 +194,7 @@ $visit->caregivers()->sync($caregivers->pluck('id')->toArray());
         ]);
 
         $client = Client::findOrFail($validated['client_id']);
-        $caregiver = User::where('role', 'caregiver')->findOrFail($validated['caregiver_id']);
+        $caregiver = User::where('role', 'caregiver')->whereNull('deactivated_at')->findOrFail($validated['caregiver_id']);
 
         abort_if((int) $client->facility_id !== (int) $visit->facility_id, 403);
 

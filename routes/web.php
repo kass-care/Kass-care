@@ -422,6 +422,9 @@ Route::post('/messages/{message}/reply', [ProviderMessageController::class, 'rep
         Route::get('/patients/{id}/edit', [PatientController::class, 'edit'])->name('patients.edit');
         Route::put('/patients/{id}', [\App\Http\Controllers\Facility\PatientController::class, 'update'])->name('patients.update');
 
+        Route::get('/location', [\App\Http\Controllers\Facility\LocationController::class, 'edit'])->name('location.edit');
+        Route::put('/location', [\App\Http\Controllers\Facility\LocationController::class, 'update'])->name('location.update');
+
         // ========================
         // NEGOTIATED CARE PLANS
         // ========================
@@ -442,6 +445,7 @@ Route::post('/messages/{message}/reply', [ProviderMessageController::class, 'rep
         Route::get('/caregivers/{id}/edit', [FacilityCaregiverController::class, 'edit'])->name('caregivers.edit');
         Route::put('/caregivers/{id}', [FacilityCaregiverController::class, 'update'])->name('caregivers.update');
         Route::delete('/caregivers/{id}', [FacilityCaregiverController::class, 'destroy'])->name('caregivers.destroy');
+        Route::post('/caregivers/{id}/reactivate', [FacilityCaregiverController::class, 'reactivate'])->name('caregivers.reactivate');
 
     });
 

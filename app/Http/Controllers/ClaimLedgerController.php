@@ -218,7 +218,7 @@ class ClaimLedgerController extends Controller
         $claim->save();
 
         return redirect()
-            ->route('claims.index')
+            ->route('admin.claims.index')
             ->with('success', 'Claim ledger created successfully.');
     }
 
@@ -285,7 +285,7 @@ class ClaimLedgerController extends Controller
         $claim->save();
 
         return redirect()
-            ->route('claims.index')
+            ->route('admin.claims.index')
             ->with('success', 'Claim ledger updated successfully.');
     }
 
@@ -296,7 +296,7 @@ class ClaimLedgerController extends Controller
         $claim->delete();
 
         return redirect()
-            ->route('claims.index')
+            ->route('admin.claims.index')
             ->with('success', 'Claim ledger deleted successfully.');
     }
 

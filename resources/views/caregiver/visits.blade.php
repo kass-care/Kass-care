@@ -216,7 +216,7 @@
                                 @endif
 
                                 @if($canCheckOut)
-                                    <form method="POST" action="{{ route('caregiver.visits.checkout', $visit->id) }}" class="evv-form">
+                                    <form method="POST" action="{{ route('caregiver.checkout.save', $visit->id) }}" class="evv-form">
                                         @csrf
                                         <input type="hidden" name="latitude" class="latitude-input">
                                         <input type="hidden" name="longitude" class="longitude-input">
@@ -229,6 +229,12 @@
                                     </form>
                                 @endif
 
+                                @if($visit->client_id)
+                                <a href="{{ route('caregiver.care-plans.show', $visit->client_id) }}"
+                                   class="inline-flex items-center justify-center rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
+                                    Care plan
+                                </a>
+                                @endif
                                 <a href="{{ route('caregiver.care-logs.create', ['visit_id' => $visit->id]) }}"
                                    class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700 transition">
                                     Open Visit

@@ -1,0 +1,207 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\Caregiver;
+use App\Models\CarePlan;
+use App\Models\Client;
+use App\Models\Facility;
+use App\Models\LegalAcceptance;
+use App\Models\Medication;
+use App\Models\ProviderNote;
+use App\Models\User;
+use App\Models\Visit;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+
+/**
+ * Builds a pretend adult family home for sales demos: residents, caregivers,
+ * today's visits, medications, care plans, an incident, a family member and
+ * a linked provider. Every person in it is made up. Demo accounts can only
+ * see the demo home. Run again with --reset to start fresh.
+ */
+class DemoFacility extends Command
+{
+    protected $signature = 'kasscare:demo
+        {email : Your own email. Demo logins use it with +demo-owner etc., so sign-in codes reach you}
+        {--reset : Remove the existing demo home first}';
+
+    protected $description = 'Create a pretend facility with sample residents and staff for demos';
+
+    public const NAME = 'Evergreen Demo Home (sample data)';
+
+    public function handle(): int
+    {
+        $email = strtolower(trim($this->argument('email')));
+        if (! str_contains($email, '@')) {
+            $this->error('Please give a real email, e.g. kasscare:demo you@gmail.com');
+
+            return self::FAILURE;
+        }
+        [$local, $domain] = explode('@', $email, 2);
+        $login = fn (string $who) => "{$local}+demo-{$who}@{$domain}";
+
+        $existing = Facility::where('name', self::NAME)->first();
+        if ($existing && ! $this->option('reset')) {
+            $this->warn('The demo home already exists. Use --reset to rebuild it.');
+
+            return self::SUCCESS;
+        }
+        if ($existing) {
+            $this->wipe($existing, array_map($login, ['owner', 'caregiver', 'caregiver2', 'family', 'provider']));
+        }
+
+        $password = Str::password(14, symbols: false);
+        $hash = Hash::make($password);
+
+        DB::transaction(function () use ($login, $hash) {
+            $facility = Facility::forceCreate([
+                'name' => self::NAME, 'address' => '1806 NE 104th Street, Vancouver, WA 98686', 'phone' => '(206) 602-8000',
+                'contact_person' => 'Demo Owner', 'subscription_status' => 'active', 'plan' => 'facility', 'facility_limit' => 1,
+                'accepted_terms' => true, 'accepted_terms_at' => now(), 'visit_frequency_days' => 60,
+                'latitude' => 45.6995, 'longitude' => -122.6587, 'allowed_radius_meters' => 152, 'place_of_service' => '14',
+            ]);
+            // Use the home's organization, else the first one, else create one.
+            $org = $facility->organization_id
+                ?: DB::table('organizations')->orderBy('id')->value('id')
+                ?: DB::table('organizations')->insertGetId(['name' => 'KassCare', 'created_at' => now(), 'updated_at' => now()]);
+            $user = fn (array $a) => User::forceCreate($a + ['password' => $hash, 'email_verified_at' => now(), 'password_set_at' => now(), 'subscription_status' => 'active', 'organization_id' => $org]);
+
+            $owner = $user(['name' => 'Demo Owner', 'email' => $login('owner'), 'role' => 'admin', 'facility_id' => $facility->id, 'plan' => 'facility']);
+            $cg1 = $user(['name' => 'Amina Otieno', 'email' => $login('caregiver'), 'role' => 'caregiver', 'facility_id' => $facility->id]);
+            $cg2 = $user(['name' => 'Luis Ramirez', 'email' => $login('caregiver2'), 'role' => 'caregiver', 'facility_id' => $facility->id]);
+            $prov = $user(['name' => 'Dr. Sarah Mwangi, NP', 'email' => $login('provider'), 'role' => 'provider', 'plan' => 'provider_pro',
+                'npi' => '1234567893', 'billing_name' => 'Sarah Mwangi', 'billing_address' => '1 Demo Way', 'billing_city' => 'Vancouver',
+                'billing_state' => 'WA', 'billing_zip' => '98686', 'fee_schedule' => ['99349' => 150, '99350' => 210]]);
+            foreach ([$owner, $prov] as $u) {
+                LegalAcceptance::record($u, 'baa', ['signer_name' => $u->name . ' (demo account)', 'signer_title' => 'Demo', 'organization' => self::NAME]);
+            }
+            DB::table('facility_provider')->insert(['facility_id' => $facility->id, 'provider_id' => $prov->id, 'created_at' => now(), 'updated_at' => now()]);
+            foreach ([[$cg1, 'Lead caregiver'], [$cg2, 'Night caregiver']] as [$u, $pos]) {
+                Caregiver::withoutGlobalScopes()->forceCreate(['user_id' => $u->id, 'facility_id' => $facility->id, 'organization_id' => $org, 'name' => $u->name, 'email' => $u->email, 'position' => $pos, 'status' => 'Active']);
+            }
+
+            $people = [
+                ['Margaret "Peggy" Olsen', '1938-05-14', 'female', '1', 'Sulfa drugs', ['I10' => 'Hypertension', 'F03.90' => 'Dementia']],
+                ['Joseph Kamau', '1944-11-02', 'male', '2', null, ['E11.9' => 'Type 2 diabetes']],
+                ['Dorothy Nguyen', '1941-02-27', 'female', '3', 'Penicillin', ['I50.9' => 'Heart failure']],
+                ['Harold Becker', '1936-08-09', 'male', '4', null, ['G20' => "Parkinson's disease"]],
+                ['Ruth Johnson', '1947-12-19', 'female', '5', 'Latex', ['J44.9' => 'COPD']],
+            ];
+            $clients = [];
+            foreach ($people as [$name, $dob, $sex, $room, $allergy, $dx]) {
+                $clients[] = Client::withoutGlobalScopes()->forceCreate([
+                    'name' => $name, 'date_of_birth' => $dob, 'gender' => $sex, 'room' => $room, 'allergies' => $allergy,
+                    'facility_id' => $facility->id, 'provider_id' => $prov->id, 'organization_id' => $org,
+                    'diagnosis' => implode(', ', $dx), 'pharmacy' => 'Demo Pharmacy, Vancouver',
+                ]);
+            }
+
+            // Medications on the eMAR
+            $meds = [
+                [0, 'Lisinopril', '10 mg', 'Once daily', ['Morning']], [0, 'Donepezil', '5 mg', 'At bedtime', ['Bedtime']],
+                [1, 'Metformin', '500 mg', 'Twice daily with meals', ['Morning', 'Evening']], [2, 'Furosemide', '20 mg', 'Once daily', ['Morning']],
+                [3, 'Carbidopa-Levodopa', '25-100 mg', 'Three times daily', ['Morning', 'Noon', 'Evening']], [4, 'Tiotropium inhaler', '1 puff', 'Once daily', ['Morning']],
+            ];
+            $medRows = [];
+            foreach ($meds as [$i, $n, $dose, $freq, $times]) {
+                $medRows[] = Medication::forceCreate(['client_id' => $clients[$i]->id, 'medication_name' => $n, 'dose' => $dose, 'frequency' => $freq,
+                    'route' => 'By mouth', 'emar_times' => $times, 'status' => 'active', 'approval_status' => 'approved', 'approved_by' => $prov->id,
+                    'approved_at' => now()->subDays(20), 'prescribed_by' => $prov->id, 'start_date' => now()->subMonths(2)->toDateString()]);
+            }
+            foreach (array_slice($medRows, 0, 3) as $m) {
+                DB::table('emar_administrations')->insert(['facility_id' => $facility->id, 'client_id' => $m->client_id, 'medication_id' => $m->id,
+                    'caregiver_id' => $cg1->id, 'scheduled_date' => now()->toDateString(), 'scheduled_time' => 'Morning', 'status' => 'given',
+                    'administered_at' => now()->setTime(8, 10), 'created_at' => now(), 'updated_at' => now()]);
+            }
+
+            // Today's visits: one done, one in progress, three scheduled
+            $visit = fn ($c, $cg, $status, array $extra = []) => Visit::withoutGlobalScopes()->forceCreate($extra + [
+                'organization_id' => $org, 'client_id' => $c->id, 'facility_id' => $facility->id, 'caregiver_id' => $cg->id,
+                'visit_date' => now(config('app.local_timezone'))->toDateString(), 'start_time' => now(), 'status' => $status, 'activity' => 'Personal care',
+            ]);
+            $done = $visit($clients[0], $cg1, 'completed', ['check_in_time' => now()->setTime(7, 30), 'check_out_time' => now()->setTime(9, 0),
+                'check_in_location_status' => 'ok', 'check_out_location_status' => 'ok', 'duration_minutes' => 90]);
+            DB::table('care_logs')->insert(['visit_id' => $done->id, 'notes' => 'Peggy ate all of her breakfast, walked to the living room with her walker, and was in good spirits. BP 132/78.',
+                'adls' => json_encode(['bathing' => 'Standby assist', 'dressing' => 'Limited assist']), 'vitals' => json_encode(['blood_pressure' => '132/78', 'pulse' => '72']),
+                'created_at' => now(), 'updated_at' => now()]);
+            $visit($clients[1], $cg1, 'in_progress', ['check_in_time' => now()->subMinutes(40), 'check_in_location_status' => 'ok']);
+            foreach ([2, 3, 4] as $i) {
+                $visit($clients[$i], $i === 4 ? $cg2 : $cg1, 'scheduled');
+            }
+
+            // An incident for the owner to review
+            DB::table('incident_reports')->insert(['facility_id' => $facility->id, 'client_id' => $clients[3]->id, 'reported_by' => $cg2->id,
+                'incident_type' => 'Fall', 'severity' => 'low', 'location' => 'Bedroom', 'incident_datetime' => now()->subDay()->setTime(22, 15),
+                'description' => 'Harold slid from the edge of his bed to the floor while getting up. No injury seen. Helped up with two staff.',
+                'immediate_action' => 'Checked for injury, vitals normal, bed lowered, family called.', 'family_notified' => true, 'status' => 'open',
+                'created_at' => now()->subDay(), 'updated_at' => now()->subDay()]);
+
+            // Care plans: two active, one draft
+            $plan = fn ($c, $status, $sections) => CarePlan::forceCreate([
+                'client_id' => $c->id, 'facility_id' => $facility->id, 'version' => 1, 'status' => $status, 'plan_type' => 'full',
+                'move_in_date' => now()->subMonths(8)->toDateString(), 'medication_support' => 'administration', 'participants' => 'Resident, family, owner',
+                'sections' => $sections, 'emergency_evacuation' => 'Needs one staff to guide out of the home.',
+                'effective_date' => $status === 'active' ? now()->subMonths(11)->toDateString() : null,
+                'next_review_date' => $status === 'active' ? now()->addDays(20)->toDateString() : null, 'review_reason' => 'Annual review',
+                'provider_signed_name' => $status === 'active' ? 'Demo Owner' : null, 'provider_signed_at' => $status === 'active' ? now()->subMonths(11) : null,
+                'resident_signed_name' => $status === 'active' ? $c->name : null, 'resident_signed_relationship' => $status === 'active' ? 'Self' : null,
+                'resident_signed_at' => $status === 'active' ? now()->subMonths(11) : null,
+            ]);
+            $plan($clients[0], 'active', [
+                'cognition' => ['needs' => 'Short-term memory loss. Needs cues for daily routine.', 'support' => 'Gentle reminders, keep routine the same.', 'how_often' => 'Throughout the day'],
+                'mobility' => ['needs' => 'Walker for all walking.', 'support' => 'Standby assist on transfers.', 'who' => 'All caregivers', 'how_often' => 'Every transfer'],
+                'eating' => ['preferences' => 'Likes oatmeal and tea. Dislikes fish.', 'support' => 'Set up meals, cut food.'],
+            ]);
+            $plan($clients[1], 'active', [
+                'health' => ['needs' => 'Diabetes. Check blood sugar before breakfast.', 'support' => 'Report readings under 70 or over 300 to the nurse right away.'],
+                'eating' => ['needs' => 'Diabetic diet.', 'preferences' => 'Enjoys ugali and greens.'],
+            ]);
+            $plan($clients[2], 'draft', ['health' => ['needs' => 'Heart failure. Weigh every morning.', 'support' => 'Report weight gain of 3 lb in a day.']]);
+
+            // Family member and a signed provider note
+            $user(['name' => 'Karen Olsen', 'email' => $login('family'), 'role' => 'family', 'facility_id' => $facility->id, 'client_id' => $clients[0]->id, 'relationship' => 'Daughter']);
+            $pv = $visit($clients[0], $cg1, 'completed', ['provider_id' => $prov->id, 'caregiver_id' => null, 'visit_date' => now()->subDays(3)->toDateString(), 'activity' => 'Provider visit']);
+            ProviderNote::forceCreate(['visit_id' => $pv->id, 'client_id' => $clients[0]->id, 'provider_id' => $prov->id, 'status' => 'signed', 'signed_at' => now()->subDays(3),
+                'chief_complaint' => 'Routine 60-day visit', 'subjective' => 'No new complaints. Sleeping well.', 'objective' => 'BP 134/80, HR 70. Alert, pleasant.',
+                'assessment' => 'Hypertension, controlled. Dementia, stable.', 'plan' => 'Continue lisinopril and donepezil. Recheck in 60 days.',
+                'note' => 'Routine 60-day visit. Hypertension controlled. Dementia stable. Continue current medications.']);
+        });
+
+        $this->info('Demo home ready: ' . self::NAME);
+        $this->table(['Who', 'Sign-in email'], [
+            ['Facility owner', $login('owner')], ['Caregiver', $login('caregiver')], ['Night caregiver', $login('caregiver2')],
+            ['Family (daughter)', $login('family')], ['Provider', $login('provider')],
+        ]);
+        $this->warn("Password for all demo logins: {$password}");
+        $this->line('Save it in your password app now; it is not shown again. Sign-in codes go to your own inbox.');
+
+        return self::SUCCESS;
+    }
+
+    private function wipe(Facility $f, array $emails): void
+    {
+        DB::transaction(function () use ($f, $emails) {
+            $clientIds = Client::withoutGlobalScopes()->where('facility_id', $f->id)->pluck('id');
+            $visitIds = Visit::withoutGlobalScopes()->where('facility_id', $f->id)->pluck('id');
+            $userIds = User::whereIn('email', $emails)->orWhere('facility_id', $f->id)->pluck('id');
+            DB::table('care_logs')->whereIn('visit_id', $visitIds)->delete();
+            DB::table('claims')->whereIn('visit_id', $visitIds)->delete();
+            DB::table('provider_notes')->whereIn('visit_id', $visitIds)->delete();
+            DB::table('emar_administrations')->where('facility_id', $f->id)->delete();
+            DB::table('incident_reports')->where('facility_id', $f->id)->delete();
+            DB::table('alerts')->where('facility_id', $f->id)->delete();
+            DB::table('care_plans')->where('facility_id', $f->id)->delete();
+            DB::table('medications')->whereIn('client_id', $clientIds)->delete();
+            DB::table('visits')->whereIn('id', $visitIds)->delete();
+            DB::table('clients')->whereIn('id', $clientIds)->delete();
+            DB::table('caregivers')->where('facility_id', $f->id)->delete();
+            DB::table('facility_provider')->where('facility_id', $f->id)->delete();
+            DB::table('legal_acceptances')->whereIn('user_id', $userIds)->delete();
+            DB::table('users')->whereIn('id', $userIds)->where('role', '!=', 'super_admin')->delete();
+            $f->delete();
+        });
+    }
+}

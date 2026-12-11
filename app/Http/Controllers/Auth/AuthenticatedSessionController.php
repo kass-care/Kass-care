@@ -27,6 +27,13 @@ class AuthenticatedSessionController extends Controller
 {
     $request->authenticate();
 
+    if (Auth::user()?->deactivated_at) {
+        Auth::guard('web')->logout();
+        throw \Illuminate\Validation\ValidationException::withMessages([
+            'email' => 'This account has been deactivated. Please contact your facility.',
+        ]);
+    }
+
     $request->session()->regenerate();
     $request->session()->forget(\App\Support\TwoFactor::SESSION_KEY);
     $request->session()->put('last_activity_at', time());

@@ -12,6 +12,12 @@ class GuardFacilityContext
     public function handle(Request $request, Closure $next)
     {
         $user = $request->user();
+        if ($user && $user->deactivated_at && $request->hasSession()) {
+            \Illuminate\Support\Facades\Auth::guard('web')->logout();
+            $request->session()->invalidate();
+
+            return redirect()->route('login')->withErrors(['email' => 'This account has been deactivated. Please contact your facility.']);
+        }
         if ($user && $request->hasSession()) {
             $selected = $request->session()->get('facility_id');
             if ($selected && ! Tenant::mayAccess($user, $selected)) {

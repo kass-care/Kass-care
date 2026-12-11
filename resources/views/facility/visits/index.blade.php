@@ -73,6 +73,11 @@
 
                     <td class="py-3 text-emerald-400">
                         {{ ucfirst($visit->status) }}
+                        @if(in_array($visit->check_in_location_status, ['far', 'no_gps']) || in_array($visit->check_out_location_status, ['far', 'no_gps']))
+                            <div class="text-xs text-amber-400" title="In: {{ \App\Support\Geo::label($visit->check_in_location_status, $visit->check_in_distance_m) }} · Out: {{ \App\Support\Geo::label($visit->check_out_location_status, $visit->check_out_distance_m) }}">⚠ Check location</div>
+                        @elseif($visit->check_in_location_status === 'ok')
+                            <div class="text-xs text-emerald-300">📍 At the home</div>
+                        @endif
                     </td>
 
                     <td class="py-3">
