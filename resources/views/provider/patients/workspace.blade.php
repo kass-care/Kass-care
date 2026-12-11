@@ -35,7 +35,7 @@
                         <form method="POST" action="{{ route('provider.patients.start-visit', $patient->id) }}" class="inline">
                             @csrf
                             <button type="submit"
-                                    class="rounded-xl bg-teal-700 hover:bg-teal-800 px-5 py-3 text-sm font-semibold text-white shadow">
+                                    class="kc-btn kc-btn--primary">
                                 ➕ Start visit note
                             </button>
                         </form>
