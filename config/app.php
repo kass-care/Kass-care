@@ -67,6 +67,10 @@ return [
 
     'timezone' => 'UTC',
 
+    // Where the care actually happens. Visit and service dates use this,
+    // while stored timestamps stay in UTC.
+    'local_timezone' => env('APP_LOCAL_TIMEZONE', 'America/Los_Angeles'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

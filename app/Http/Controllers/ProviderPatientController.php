@@ -242,7 +242,9 @@ class ProviderPatientController extends Controller
             'organization_id' => $patient->organization_id ?? 1,
             'client_id' => $patient->id,
             'facility_id' => $patient->facility_id,
-            'visit_date' => now()->toDateString(),
+            // The visit day where the provider is, not UTC (an evening visit
+            // in Washington must not be dated tomorrow).
+            'visit_date' => now(config('app.local_timezone'))->toDateString(),
             'start_time' => now()->toDateTimeString(),
             'status' => 'in_progress',
         ];
