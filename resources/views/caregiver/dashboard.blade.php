@@ -56,6 +56,11 @@
                 <a href="{{ route('caregiver.care-logs.create', ['visit_id' => $activeVisit->id]) }}" class="kc-btn kc-btn--light">
                     <x-kc-icon name="clipboard" /> Write care log
                 </a>
+                @if(!empty($activeVisit->client_id))
+                <a href="{{ route('caregiver.care-plans.show', $activeVisit->client_id) }}" class="kc-btn kc-btn--light">
+                    <x-kc-icon name="file-text" /> Care plan
+                </a>
+                @endif
                 <a href="{{ route('caregiver.checkout', $activeVisit->id) }}" class="kc-btn kc-btn--danger">
                     <x-kc-icon name="logout" /> Check out
                 </a>
@@ -181,6 +186,7 @@
                                     <p class="kc-list-sub">
                                         Last visit
                                         {{ !empty($client->latest_visit_date) ? Carbon::parse($client->latest_visit_date)->format('M j') : 'not yet' }}
+                                        @if(!empty($client->id)) · <a href="{{ route('caregiver.care-plans.show', $client->id) }}">Care plan</a>@endif
                                     </p>
                                 </div>
                                 <span class="kc-pill kc-pill--{{ $statusKey($client->latest_status ?? '') }}">{{ $statusText($client->latest_status ?? 'n/a') }}</span>

@@ -423,6 +423,17 @@ Route::post('/messages/{message}/reply', [ProviderMessageController::class, 'rep
         Route::put('/patients/{id}', [\App\Http\Controllers\Facility\PatientController::class, 'update'])->name('patients.update');
 
         // ========================
+        // NEGOTIATED CARE PLANS
+        // ========================
+        Route::get('/care-plans', [\App\Http\Controllers\Facility\CarePlanController::class, 'index'])->name('care-plans.index');
+        Route::get('/care-plans/resident/{client}/new', [\App\Http\Controllers\Facility\CarePlanController::class, 'create'])->name('care-plans.create');
+        Route::post('/care-plans/resident/{client}', [\App\Http\Controllers\Facility\CarePlanController::class, 'store'])->name('care-plans.store');
+        Route::get('/care-plans/{plan}', [\App\Http\Controllers\Facility\CarePlanController::class, 'show'])->name('care-plans.show');
+        Route::get('/care-plans/{plan}/edit', [\App\Http\Controllers\Facility\CarePlanController::class, 'edit'])->name('care-plans.edit');
+        Route::put('/care-plans/{plan}', [\App\Http\Controllers\Facility\CarePlanController::class, 'update'])->name('care-plans.update');
+        Route::post('/care-plans/{plan}/sign', [\App\Http\Controllers\Facility\CarePlanController::class, 'sign'])->name('care-plans.sign');
+
+        // ========================
         // CAREGIVERS
         // ========================
         Route::get('/caregivers', [FacilityCaregiverController::class, 'index'])->name('caregivers.index');
@@ -905,6 +916,13 @@ Route::middleware(['auth', 'role:caregiver'])
 
         Route::get('/emar', [CaregiverEmarController::class, 'index'])
             ->name('emar.index');
+
+        Route::get('/care-plans/{client}', function ($client) {
+            // The resident must be in this caregiver's facility (resident filter).
+            $resident = \App\Models\Client::findOrFail($client);
+
+            return view('caregiver.care-plans.show', ['resident' => $resident, 'plan' => \App\Models\CarePlan::activeFor($resident->id)]);
+        })->name('care-plans.show');
 
         Route::post('/emar/{medication}/administer', [CaregiverEmarController::class, 'administer'])
             ->name('emar.administer');

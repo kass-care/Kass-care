@@ -56,7 +56,8 @@ class RoleCrawlTest extends TestCase
         }
         $note = ProviderNote::forceCreate(['visit_id' => $visit->id, 'client_id' => $client->id, 'provider_id' => $provider->id, 'status' => 'signed', 'signed_at' => now(), 'note' => 'A: stable. P: continue.']);
 
-        $this->ids = [
+        $plan = \App\Models\CarePlan::forceCreate(['client_id' => $client->id, 'facility_id' => $facility->id, 'version' => 1, 'status' => 'draft', 'plan_type' => 'full', 'sections' => ['eating' => ['needs' => 'Soft diet']]]);
+        $this->ids = ['plan' => $plan->id,
             'facility' => $facility->id, 'client' => $client->id, 'patient' => $client->id,
             'visit' => $visit->id, 'caregiver' => $caregiver->id, 'providerNote' => $note->id,
             'note' => $note->id, 'user' => $cgUser->id, 'id' => $client->id,

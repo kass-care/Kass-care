@@ -74,6 +74,7 @@ class KassNav
                     ['Home', 'home', ['facility.admin.home', 'dashboard']],
                     ['Census', 'grid', ['kc.census']],
                     ['Patients', 'users', ['facility.patients.index']],
+                    ['Care plans', 'clipboard', ['facility.care-plans.index', 'facility.care-plans.show', 'facility.care-plans.create', 'facility.care-plans.edit']],
                     ['Caregivers', 'heart', ['facility.caregivers.index']],
                     ['Providers', 'stethoscope', ['providers.index']],
                     ['Staff credentials', 'shield', ['kc.credentials.index']],

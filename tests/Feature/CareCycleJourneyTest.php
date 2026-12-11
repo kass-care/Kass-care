@@ -191,6 +191,53 @@ class CareCycleJourneyTest extends TestCase
         $this->get(route('facility.patients.index'))->assertRedirect(route('billing.notice'));
     }
 
+    public function test_negotiated_care_plan_cycle(): void
+    {
+        [$facility, $owner, $tag] = $this->owner();
+        $resident = Client::withoutGlobalScopes()->forceCreate(['name' => 'Joseph Kamau', 'facility_id' => $facility->id, 'allergies' => 'Penicillin']);
+        $cgUser = User::forceCreate(['name' => 'Cara', 'email' => "cara{$tag}@example.com", 'password' => Hash::make('x-pass-123456'), 'role' => 'caregiver', 'facility_id' => $facility->id]);
+        $this->actingAs($owner);
+
+        $this->get(route('facility.care-plans.index'))->assertOk()->assertSee('Joseph Kamau')->assertSee('Create plan');
+        $this->get(route('facility.care-plans.create', $resident->id))->assertOk()->assertSee('Mobility and transfers');
+        $this->post(route('facility.care-plans.store', $resident->id), [
+            'plan_type' => 'full', 'move_in_date' => '2026-11-01', 'medication_support' => 'administration', 'participants' => 'Joseph, son Peter',
+            'sections' => ['mobility' => ['needs' => 'Walker, one-person standby assist', 'how_often' => 'All transfers'], 'eating' => ['preferences' => 'Likes ugali and tea']],
+            'emergency_evacuation' => 'Needs one staff to guide him out',
+        ])->assertSessionHasNoErrors();
+        $plan = \App\Models\CarePlan::where('client_id', $resident->id)->firstOrFail();
+        $this->assertSame('draft', $plan->status);
+        $this->assertSame(['eating', 'mobility'], array_keys($plan->sections));
+
+        // caregiver cannot see a draft
+        $this->actingAs($cgUser)->get(route('caregiver.care-plans.show', $resident->id))->assertOk()->assertSee('does not have an active care plan');
+
+        // sign it
+        $this->actingAs($owner)->get(route('facility.care-plans.show', $plan))->assertOk()->assertSee('Sign and make active')->assertSee('Penicillin');
+        $this->post(route('facility.care-plans.sign', $plan), ['provider_signed_name' => 'Jane Owner', 'resident_signed_name' => 'Joseph Kamau', 'resident_signed_relationship' => 'Self', 'effective_date' => now()->toDateString(), 'next_review_date' => now()->addYear()->toDateString()])
+            ->assertSessionHasErrors('confirm');
+        $this->post(route('facility.care-plans.sign', $plan), ['provider_signed_name' => 'Jane Owner', 'resident_signed_name' => 'Joseph Kamau', 'resident_signed_relationship' => 'Self', 'effective_date' => now()->toDateString(), 'next_review_date' => now()->addYear()->toDateString(), 'confirm' => '1'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('active', $plan->fresh()->status);
+        $this->put(route('facility.care-plans.update', $plan), ['plan_type' => 'full'])->assertForbidden();
+
+        // caregiver now sees it
+        $this->actingAs($cgUser)->get(route('caregiver.care-plans.show', $resident->id))->assertOk()->assertSee('Walker, one-person standby assist')->assertSee('Likes ugali');
+
+        // revise: new draft copies the plan; signing it archives version 1
+        $this->actingAs($owner)->get(route('facility.care-plans.create', $resident->id))->assertOk()->assertSee('Walker, one-person standby assist');
+        $this->post(route('facility.care-plans.store', $resident->id), ['plan_type' => 'full', 'review_reason' => 'Significant change', 'sections' => ['mobility' => ['needs' => 'Wheelchair now, two-person transfer']]])->assertSessionHasNoErrors();
+        $v2 = \App\Models\CarePlan::where('client_id', $resident->id)->where('version', 2)->firstOrFail();
+        $this->post(route('facility.care-plans.sign', $v2), ['provider_signed_name' => 'Jane Owner', 'resident_signed_name' => 'Peter Kamau', 'resident_signed_relationship' => 'Son', 'effective_date' => now()->toDateString(), 'next_review_date' => now()->addMonths(6)->toDateString(), 'confirm' => '1']);
+        $this->assertSame('archived', $plan->fresh()->status);
+        $this->assertSame($v2->id, \App\Models\CarePlan::activeFor($resident->id)->id);
+
+        // another facility cannot open it
+        [, $ownerB] = $this->owner();
+        $this->actingAs($ownerB)->get(route('facility.care-plans.show', $v2))->assertNotFound();
+        $this->get(route('facility.care-plans.create', $resident->id))->assertNotFound();
+    }
+
     public function test_facilities_cannot_see_each_other(): void
     {
         [$facA, $ownerA] = $this->owner();
