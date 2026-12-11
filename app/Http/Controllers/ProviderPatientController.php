@@ -243,7 +243,7 @@ class ProviderPatientController extends Controller
             'client_id' => $patient->id,
             'facility_id' => $patient->facility_id,
             'visit_date' => now()->toDateString(),
-            'start_time' => now()->format('H:i:s'),
+            'start_time' => now()->toDateTimeString(),
             'status' => 'in_progress',
         ];
 
