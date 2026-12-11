@@ -557,6 +557,9 @@ Route::post('/messages/{message}/reply', [ProviderMessageController::class, 'rep
         Route::get('/patients/{id}', [ProviderPatientController::class, 'workspace'])
             ->name('patients.workspace');
 
+        Route::post('/patients/{id}/start-visit', [ProviderPatientController::class, 'startVisit'])
+            ->name('patients.start-visit');
+
         Route::get('/patients/{id}/summary', [ProviderPatientController::class, 'summary'])
             ->name('patients.summary');
  Route::get('/notes', [ProviderNoteController::class, 'index'])->name('notes.index');

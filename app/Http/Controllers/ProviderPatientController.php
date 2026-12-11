@@ -225,6 +225,47 @@ class ProviderPatientController extends Controller
             ->with('success', 'Patient created successfully.');
     }
 
+    /**
+     * Start a visit for one of the provider's patients and open the note form.
+     * Independent (solo) providers have no facility calendar, so this is how
+     * they document a visit that can later be billed.
+     */
+    public function startVisit($id)
+    {
+        $provider = $this->currentUser();
+
+        abort_unless($provider->role === 'provider', 403, 'Only providers can start a visit note.');
+
+        $patient = $this->patientBaseQuery()->findOrFail($id);
+
+        $data = [
+            'organization_id' => $patient->organization_id ?? 1,
+            'client_id' => $patient->id,
+            'facility_id' => $patient->facility_id,
+            'visit_date' => now()->toDateString(),
+            'start_time' => now()->format('H:i:s'),
+            'status' => 'in_progress',
+        ];
+
+        if (\Illuminate\Support\Facades\Schema::hasColumn('visits', 'provider_id')) {
+            $data['provider_id'] = $provider->id;
+        }
+
+        $visit = Visit::create($data);
+
+        AuditLogger::log(
+            action: 'provider_visit_started',
+            description: 'Provider started a visit note',
+            targetType: 'visit',
+            targetId: $visit->id,
+            clientId: $patient->id,
+            clientName: $patient->name,
+            meta: ['provider_id' => $provider->id]
+        );
+
+        return redirect()->route('provider.notes.create', ['visit_id' => $visit->id]);
+    }
+
     public function workspace($id)
     {
         $patient = $this->patientBaseQuery()

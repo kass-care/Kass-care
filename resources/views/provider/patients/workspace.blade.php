@@ -31,6 +31,16 @@
                 </div>
 
                 <div class="flex flex-wrap gap-3">
+                    @if(Route::has('provider.patients.start-visit') && auth()->user()?->role === 'provider')
+                        <form method="POST" action="{{ route('provider.patients.start-visit', $patient->id) }}" class="inline">
+                            @csrf
+                            <button type="submit"
+                                    class="rounded-xl bg-teal-700 hover:bg-teal-800 px-5 py-3 text-sm font-semibold text-white shadow">
+                                ➕ Start visit note
+                            </button>
+                        </form>
+                    @endif
+
                     @if($latestVisit && Route::has('provider.notes.create'))
                         <a href="{{ route('provider.notes.create', ['visit_id' => $latestVisit->id]) }}"
                            class="rounded-xl bg-indigo-600 hover:bg-indigo-700 px-5 py-3 text-sm font-semibold text-white shadow">
