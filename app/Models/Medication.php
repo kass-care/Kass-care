@@ -24,10 +24,12 @@ class Medication extends Model
         'approved_by',
         'approved_at',
         'provider_note',
+        'is_controlled', 'stock_on_hand', 'units_per_dose', 'refill_days',
     ];
 
     protected $casts = [
         'is_prn' => 'boolean',
+        'is_controlled' => 'boolean',
         'emar_times' => 'array',
         'start_date' => 'date',
         'end_date' => 'date',

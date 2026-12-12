@@ -585,3 +585,6 @@ select.kc-input { appearance: auto; }
 .kc-bar { height: 8px; border-radius: 99px; background: #e7eceb; overflow: hidden; }
 .kc-bar span { display: block; height: 100%; background: var(--kc-teal); }
 .kc-money { font-variant-numeric: tabular-nums; }
+.kc-choice input[value="effective"]:checked + label { background: var(--kc-mint); border-color: var(--kc-teal); color: var(--kc-teal-deep); }
+.kc-choice input[value="partly"]:checked + label { background: var(--kc-amber-soft); border-color: #c08a2a; color: #8a5a10; }
+.kc-choice input[value="not_effective"]:checked + label { background: var(--kc-coral-soft); border-color: #c4553e; color: #9a2c1b; }

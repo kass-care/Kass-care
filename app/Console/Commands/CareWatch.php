@@ -47,6 +47,9 @@ class CareWatch extends Command
 
             $late = $this->lateVisits($facility, $s, $now, $today);
             $missed = $this->missedMeds($facility, $s, $now, $today);
+            // In-app only (not urgent enough for a text): PRN follow-ups nobody answered, and refills due.
+            $this->prnFollowups($facility);
+            $this->refills($facility, $now);
 
             if (! $late && ! $missed) {
                 continue;
@@ -163,6 +166,45 @@ class CareWatch extends Command
         }
 
         return $count;
+    }
+
+    /** As-needed doses given more than an hour past their follow-up time with no "did it work?" answer. */
+    private function prnFollowups(Facility $facility): void
+    {
+        $rows = EmarAdministration::where('facility_id', $facility->id)->where('scheduled_time', 'PRN')->where('status', 'given')
+            ->whereNull('prn_effect')->whereNotNull('prn_followup_due_at')
+            ->where('prn_followup_due_at', '<=', now()->subHour())->where('prn_followup_due_at', '>=', now()->subDays(2))
+            ->get();
+        foreach ($rows as $r) {
+            $med = Medication::withoutGlobalScopes()->find($r->medication_id);
+            $name = Client::withoutGlobalScopes()->whereKey($r->client_id)->value('name') ?? 'a resident';
+            $this->flag($facility, 'prn_followup', "prn_followup:{$r->id}", [
+                'client_id' => $r->client_id,
+                'severity' => 'medium',
+                'title' => "No follow-up: as-needed {$med?->medication_name} for {$name}",
+                'message' => "{$med?->medication_name} was given at " . $r->administered_at?->timezone(config('app.local_timezone'))->format('g:i A')
+                    . ($r->prn_reason ? " for: {$r->prn_reason}" : '') . '. Nobody recorded whether it worked. Ask the caregiver to check on the resident.',
+            ]);
+        }
+    }
+
+    /** Medicines running low: one alert per medicine per week. */
+    private function refills(Facility $facility, Carbon $now): void
+    {
+        $clients = Client::withoutGlobalScopes()->where('facility_id', $facility->id)->pluck('name', 'id');
+        $meds = Medication::withoutGlobalScopes()->whereIn('client_id', $clients->keys())->where('status', 'active')->whereNotNull('stock_on_hand')->get();
+        foreach ($meds as $m) {
+            if (! \App\Support\MedStock::needsRefill($m)) {
+                continue;
+            }
+            $days = \App\Support\MedStock::daysLeft($m);
+            $this->flag($facility, 'refill_due', "refill:{$m->id}:" . $now->format('o-W'), [
+                'client_id' => $m->client_id,
+                'severity' => (int) $m->stock_on_hand <= 0 ? 'high' : 'medium',
+                'title' => "Refill needed: {$m->medication_name} for " . ($clients[$m->client_id] ?? 'a resident'),
+                'message' => "{$m->stock_on_hand} left" . ($days !== null ? " (about {$days} days)" : '') . '. Order a refill from the pharmacy, then record it under Medicine stock.',
+            ]);
+        }
     }
 
     /** One alert per problem: returns 1 if new, 0 if it was already flagged. */

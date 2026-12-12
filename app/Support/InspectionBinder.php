@@ -116,6 +116,16 @@ class InspectionBinder
             }
         }
 
+        $prnDoses = $mar->filter(fn ($r) => ($r->scheduled_time ?? '') === 'PRN' && $r->status === 'given')->map(fn ($r) => (object) [
+            'at' => $r->administered_at, 'med' => $medNames[$r->medication_id]->medication_name ?? 'Medication', 'by' => $r->caregiver_name,
+            'reason' => $r->prn_reason ?? null, 'effect' => $r->prn_effect ?? null, 'effect_note' => $r->prn_effect_note ?? null,
+        ])->values();
+        $controlledLog = self::table('medication_stock_events')
+            ? DB::table('medication_stock_events as e')->join('medications as m', 'm.id', '=', 'e.medication_id')->leftJoin('users as u', 'u.id', '=', 'e.user_id')
+                ->where('e.client_id', $client->id)->where('m.is_controlled', true)->whereBetween('e.created_at', [$utcFrom, $utcTo])
+                ->orderBy('e.created_at')->get(['e.*', 'm.medication_name', 'u.name as user_name'])
+            : collect();
+
         $careLogs = DB::table('care_logs as l')->join('visits as v', 'v.id', '=', 'l.visit_id')
             ->leftJoin('users as u', 'u.id', '=', 'v.caregiver_id')
             ->where('v.client_id', $client->id)->whereBetween('l.created_at', [$utcFrom, $utcTo])
@@ -145,7 +155,7 @@ class InspectionBinder
             ? DB::table('patient_documents')->where('patient_id', $client->id)->orderBy('category')->orderBy('title')->get(['title', 'category', 'expires_at', 'created_at'])
             : collect();
 
-        return compact('client', 'diagnoses', 'family', 'plan', 'planHistory', 'meds', 'grid', 'exceptions',
+        return compact('client', 'diagnoses', 'family', 'plan', 'planHistory', 'meds', 'grid', 'exceptions', 'prnDoses', 'controlledLog',
             'careLogs', 'tasks', 'taskDays', 'incidents', 'providerNotes', 'documents', 'from', 'to');
     }
 

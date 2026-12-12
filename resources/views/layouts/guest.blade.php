@@ -18,7 +18,7 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="stylesheet" href="{{ asset('css/kasscare-colors.css') }}?v=1">
-    <link rel="stylesheet" href="{{ asset('css/kasscare-theme.css') }}?v=20261213">
+    <link rel="stylesheet" href="{{ asset('css/kasscare-theme.css') }}?v=20261213b">
 </head>
 <body class="kc-body">
 <div class="kc-auth">

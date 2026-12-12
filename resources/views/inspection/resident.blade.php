@@ -116,6 +116,29 @@
             @endforeach
         </table>
     @endif
+
+    <h3>As-needed (PRN) doses and results</h3>
+    @if($prnDoses->isEmpty())
+        <div class="empty">None in this period.</div>
+    @else
+        <table><tr><th>When</th><th>Medication</th><th>Why given</th><th>Did it work?</th><th>By</th></tr>
+            @foreach($prnDoses as $p)
+                <tr><td>{{ $dt($p->at) }}</td><td>{{ $p->med }}</td><td>{{ $p->reason }}</td>
+                    <td>@if($p->effect)<span class="pill {{ $p->effect === 'effective' ? 'ok' : ($p->effect === 'partly' ? 'warn' : 'bad') }}">{{ \App\Models\EmarAdministration::PRN_EFFECTS[$p->effect] ?? $p->effect }}</span> {{ $p->effect_note }}@else<span class="pill none">Not recorded</span>@endif</td>
+                    <td>{{ $p->by }}</td></tr>
+            @endforeach
+        </table>
+    @endif
+@endif
+@if($controlledLog->isNotEmpty())
+    <h3>Controlled medication log</h3>
+    <table><tr><th>When</th><th>Medication</th><th>What</th><th>Change</th><th>On hand</th><th>By / witness</th><th>Note</th></tr>
+        @foreach($controlledLog as $e)
+            <tr><td>{{ $dt($e->created_at) }}</td><td>{{ $e->medication_name }}</td>
+                <td>{{ \App\Support\MedStock::TYPES[$e->type] ?? $e->type }}@if($e->type === 'count' && (int) $e->counted !== (int) $e->expected) <span class="pill bad">Expected {{ $e->expected }}</span>@endif</td>
+                <td>{{ $e->change > 0 ? '+' : '' }}{{ $e->change }}</td><td>{{ $e->balance_after }}</td><td>{{ $e->user_name }}{{ $e->witness_name ? ' / ' . $e->witness_name : '' }}</td><td>{{ $e->note }}</td></tr>
+        @endforeach
+    </table>
 @endif
 
 <div class="break"></div>

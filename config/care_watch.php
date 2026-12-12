@@ -22,4 +22,7 @@ return [
     // Homes that have not used the eMAR in this many days are not checked for meds,
     // so a home that keeps paper MARs is not flooded with alerts.
     'emar_active_days' => 14,
+    // As-needed (PRN) doses: ask whether it worked this many minutes after giving it,
+    // and alert the owner if nobody has answered an hour after that.
+    'prn_followup_minutes' => 60,
 ];

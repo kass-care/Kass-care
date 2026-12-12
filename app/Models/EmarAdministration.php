@@ -22,6 +22,7 @@ class EmarAdministration extends Model
 	'correction_reason',
 	'corrected_by',
 	'corrected_at',
+        'prn_reason', 'prn_followup_due_at', 'prn_effect', 'prn_effect_note', 'prn_effect_at', 'prn_effect_by',
     ];
 
     protected $casts = [
@@ -29,7 +30,11 @@ class EmarAdministration extends Model
         'administered_at' => 'datetime',
 	'is_corrected' => 'boolean',
 	'corrected_at' => 'datetime',
+        'prn_followup_due_at' => 'datetime',
+        'prn_effect_at' => 'datetime',
     ];
+
+    public const PRN_EFFECTS = ['effective' => 'Worked', 'partly' => 'Partly worked', 'not_effective' => 'Did not work'];
 
     public function facility()
     {

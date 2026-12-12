@@ -43,6 +43,44 @@
                 ✅ {{ session('success') }}
             </div>
         @endif
+        @if(session('error'))
+            <div class="kc-flash kc-flash--err" role="alert" style="margin-bottom:20px">⚠ {{ session('error') }}</div>
+        @endif
+        @if($errors->any())
+            <div class="kc-flash kc-flash--err" role="alert" style="margin-bottom:20px">⚠ {{ $errors->first() }}</div>
+        @endif
+
+        @if($hasControlled)
+            <a href="{{ route('caregiver.emar.count') }}" class="kc-card" style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 20px;margin-bottom:20px;text-decoration:none;color:var(--kc-ink)">
+                <span><b>🔒 {{ __('Controlled medicine count') }}</b><span class="kc-list-sub" style="display:block">{{ __('Count with a second person at every shift change.') }}</span></span>
+                <span aria-hidden="true">→</span>
+            </a>
+        @endif
+
+        @if($followUps->isNotEmpty())
+            <div style="margin-bottom:24px;border:2px solid #e2b55a;background:#fff8e8;border-radius:20px;padding:18px">
+                <p style="margin:0;font-weight:800;font-size:18px;color:#7a4d08">⏰ {{ __('Did the as-needed medicine work?') }}</p>
+                <p style="margin:2px 0 0;color:#8a5a10">{{ __('Check on the resident and record the result.') }}</p>
+                @foreach($followUps as $f)
+                    <form method="POST" action="{{ route('caregiver.emar.prn-followup', $f->id) }}" style="margin-top:14px;background:#fff;border:1px solid #f0dca8;border-radius:16px;padding:14px">
+                        @csrf
+                        <p style="margin:0;font-weight:800;color:var(--kc-ink)">{{ $f->client?->name }} · {{ $f->medication?->medication_name }} {{ $f->medication?->dose }}</p>
+                        <p class="kc-list-sub" style="margin:2px 0 0">
+                            {{ __('Given') }} {{ $f->administered_at?->timezone(config('app.local_timezone'))->format('g:i A') }}{{ $f->prn_reason ? ' · ' . $f->prn_reason : '' }}
+                            @if($f->prn_followup_due_at && $f->prn_followup_due_at->isFuture()) · {{ __('check at') }} {{ $f->prn_followup_due_at->timezone(config('app.local_timezone'))->format('g:i A') }}@endif
+                        </p>
+                        <div class="kc-choice" style="margin-top:10px">
+                            @foreach(\App\Models\EmarAdministration::PRN_EFFECTS as $v => $l)
+                                <input type="radio" id="pe-{{ $f->id }}-{{ $v }}" name="prn_effect" value="{{ $v }}" required>
+                                <label for="pe-{{ $f->id }}-{{ $v }}">{{ __($l) }}</label>
+                            @endforeach
+                        </div>
+                        <input type="text" name="prn_effect_note" maxlength="500" class="kc-input" style="margin-top:10px;width:100%" placeholder="{{ __('What did you see? (optional)') }}">
+                        <button class="kc-btn kc-btn--primary" style="margin-top:10px">{{ __('Save follow-up') }}</button>
+                    </form>
+                @endforeach
+            </div>
+        @endif
 
         {{-- LEGEND --}}
         <div class="mb-8 grid grid-cols-1 gap-4 md:grid-cols-5">
@@ -146,13 +184,47 @@
                                         @endif
                                     </div>
 
+                                    <div style="display:flex;flex-wrap:wrap;gap:8px">
                                     @if($medication->is_prn)
                                         <span class="rounded-full bg-amber-200 px-4 py-2 text-xs font-black text-amber-900">
                                             {{ __('PRN / AS NEEDED') }}
                                         </span>
                                     @endif
+                                    @if($medication->is_controlled)
+                                        <span style="border-radius:999px;background:#0f2e33;color:#fff;padding:6px 14px;font-size:12px;font-weight:800">🔒 {{ __('Controlled') }}</span>
+                                    @endif
+                                    @if($medication->stock_on_hand !== null)
+                                        @php $daysLeft = \App\Support\MedStock::daysLeft($medication); @endphp
+                                        <span style="border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;{{ \App\Support\MedStock::needsRefill($medication) ? 'background:#fbe6e2;color:#9a2c1b' : 'background:#fff;color:#44524f;border:1px solid #dce6e3' }}">
+                                            {{ __('On hand') }}: {{ $medication->stock_on_hand }}@if($daysLeft !== null) · {{ $daysLeft }} {{ __('days') }}@endif
+                                        </span>
+                                    @endif
+                                    </div>
                                 </div>
 
+                                @if($medication->is_prn)
+                                    <div style="margin-top:18px;background:#fff;border:1px solid #dce6e3;border-radius:20px;padding:18px">
+                                        @forelse(($prnToday[$medication->id] ?? collect()) as $dose)
+                                            <p style="margin:0;padding:8px 0;border-bottom:1px solid #eef2f1;font-weight:700;color:#14272a;font-size:14px">
+                                                {{ $dose->administered_at?->timezone(config('app.local_timezone'))->format('g:i A') }} ·
+                                                {{ __(ucfirst(str_replace('_', ' ', $dose->status))) }}{{ $dose->caregiver ? ' · ' . $dose->caregiver->name : '' }}
+                                                @if($dose->prn_reason)<span style="display:block;font-weight:400;color:#5b6f72">{{ __('Why') }}: {{ $dose->prn_reason }}</span>@endif
+                                                @if($dose->prn_effect)<span style="display:block;font-weight:400;color:#0a5e52">{{ __('Result') }}: {{ __(\App\Models\EmarAdministration::PRN_EFFECTS[$dose->prn_effect] ?? $dose->prn_effect) }}{{ $dose->prn_effect_note ? ' · ' . $dose->prn_effect_note : '' }}</span>
+                                                @elseif($dose->status === 'given')<span style="display:block;font-weight:400;color:#8a5a10">{{ __('Follow-up needed') }}</span>@endif
+                                            </p>
+                                        @empty
+                                            <p style="margin:0;color:#5b6f72">{{ __('Not given today.') }}</p>
+                                        @endforelse
+                                        <form method="POST" action="{{ route('caregiver.emar.administer', $medication->id) }}" style="margin-top:14px;display:grid;gap:10px">
+                                            @csrf
+                                            <input type="hidden" name="scheduled_time" value="PRN">
+                                            <input type="hidden" name="status" value="given">
+                                            <input type="text" name="prn_reason" maxlength="300" required class="kc-input" style="width:100%" placeholder="{{ __('Why is it needed? e.g. pain 6/10 in knee') }}">
+                                            <textarea name="notes" rows="2" class="kc-input" style="width:100%" placeholder="{{ __('Optional medication note') }}"></textarea>
+                                            <button class="kc-btn kc-btn--primary kc-btn--block" style="background:#b7791f">{{ __('✍️ Give as-needed dose') }}</button>
+                                        </form>
+                                    </div>
+                                @else
                                 {{-- TIME / SIGNING CARDS --}}
                                 <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
                                     @foreach($times as $time)
@@ -237,6 +309,7 @@
                                         </div>
                                     @endforeach
                                 </div>
+                                @endif
                             </div>
                         @empty
                             <div class="rounded-3xl border-2 border-dashed border-slate-300 bg-slate-50 p-8 text-center">

@@ -442,6 +442,12 @@ Route::post('/messages/{message}/reply', [ProviderMessageController::class, 'rep
         // ========================
         // NEGOTIATED CARE PLANS
         // ========================
+        // Medicine stock, refills, controlled counts, PRN follow-up
+        Route::get('/medicine-stock', [\App\Http\Controllers\Facility\MedicationStockController::class, 'index'])->name('med-stock.index');
+        Route::put('/medicine-stock/{medication}', [\App\Http\Controllers\Facility\MedicationStockController::class, 'update'])->name('med-stock.update')->whereNumber('medication');
+        Route::post('/medicine-stock/{medication}/movement', [\App\Http\Controllers\Facility\MedicationStockController::class, 'movement'])->name('med-stock.movement')->whereNumber('medication');
+        Route::post('/medicine-stock/{medication}/count', [\App\Http\Controllers\Facility\MedicationStockController::class, 'count'])->name('med-stock.count')->whereNumber('medication');
+
         // Inspection binder (PDFs for the licensor)
         Route::get('/inspection-binder', [\App\Http\Controllers\Facility\InspectionBinderController::class, 'index'])->name('inspection.index');
         Route::get('/inspection-binder/home.pdf', [\App\Http\Controllers\Facility\InspectionBinderController::class, 'home'])->name('inspection.home');
@@ -971,6 +977,9 @@ Route::middleware(['auth', 'role:caregiver'])
 
         Route::post('/emar/{medication}/administer', [CaregiverEmarController::class, 'administer'])
             ->name('emar.administer');
+        Route::post('/emar/prn/{administration}/follow-up', [CaregiverEmarController::class, 'prnFollowup'])->name('emar.prn-followup');
+        Route::get('/emar/count', [CaregiverEmarController::class, 'countForm'])->name('emar.count');
+        Route::post('/emar/count', [CaregiverEmarController::class, 'countStore'])->name('emar.count.store');
 
         // Daily care checklist from each resident's care plan
         Route::get('/care-tasks', [\App\Http\Controllers\Caregiver\CareTaskController::class, 'index'])->name('care-tasks.index');

@@ -88,6 +88,7 @@ class KassNav
                     ['EVV export', 'file-text', ['facility.agency.evv']],
                     ['Shifts', 'clock', ['facility.shifts.index']],
                     ['Medication record (MAR)', 'pill', ['facility.mar.index']],
+                    ['Medicine stock', 'pill', ['facility.med-stock.index']],
                     ['Caregiver activity', 'activity', ['facility.caregiver.activity', 'caregiver.activity']],
                     ['Provider rounds', 'repeat', ['facility-provider-cycles.index']],
                     ['Missed-care alerts', 'bell', ['facility.care-alerts.edit']],

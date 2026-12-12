@@ -117,6 +117,31 @@ class DemoFacility extends Command
                     'administered_at' => now()->setTime(8, 10), 'created_at' => now(), 'updated_at' => now()]);
             }
 
+            // Advanced eMAR samples: stock on hand, one refill due, an as-needed controlled painkiller with a count log
+            if (\Illuminate\Support\Facades\Schema::hasTable('medication_stock_events')) {
+                $medRows[0]->forceFill(['stock_on_hand' => 24])->save();   // Lisinopril: 24 days
+                $medRows[2]->forceFill(['stock_on_hand' => 9])->save();    // Metformin: 4 days -> refill due
+                $oxy = Medication::forceCreate(['client_id' => $clients[3]->id, 'medication_name' => 'Oxycodone', 'dose' => '5 mg', 'frequency' => 'Every 6 hours as needed for pain',
+                    'route' => 'By mouth', 'emar_times' => ['PRN'], 'is_prn' => true, 'is_controlled' => true, 'stock_on_hand' => 28, 'status' => 'active',
+                    'approval_status' => 'approved', 'approved_by' => $prov->id, 'approved_at' => now()->subDays(20), 'prescribed_by' => $prov->id,
+                    'start_date' => now()->subMonths(1)->toDateString()]);
+                $log = fn ($type, $change, $bal, $at, array $x = []) => DB::table('medication_stock_events')->insert($x + ['facility_id' => $facility->id, 'client_id' => $oxy->client_id,
+                    'medication_id' => $oxy->id, 'type' => $type, 'change' => $change, 'balance_after' => $bal, 'user_id' => $cg1->id, 'created_at' => $at, 'updated_at' => $at]);
+                $log('received', 30, 30, now()->subDays(3), ['note' => 'Demo Pharmacy, Rx 55012', 'user_id' => $owner->id]);
+                $log('count', 0, 30, now()->subDays(2), ['expected' => 30, 'counted' => 30, 'witness_name' => 'Luis Ramirez']);
+                $given = DB::table('emar_administrations')->insertGetId(['facility_id' => $facility->id, 'client_id' => $oxy->client_id, 'medication_id' => $oxy->id,
+                    'caregiver_id' => $cg1->id, 'scheduled_date' => now()->subDay()->toDateString(), 'scheduled_time' => 'PRN', 'status' => 'given',
+                    'administered_at' => now()->subDay()->setTime(14, 5), 'prn_reason' => 'Back pain 6/10 after walking', 'prn_followup_due_at' => now()->subDay()->setTime(15, 5),
+                    'prn_effect' => 'effective', 'prn_effect_note' => 'Pain 2/10, resting', 'prn_effect_at' => now()->subDay()->setTime(15, 10), 'prn_effect_by' => $cg1->id,
+                    'created_at' => now()->subDay(), 'updated_at' => now()->subDay()]);
+                $log('given', -1, 29, now()->subDay()->setTime(14, 5), ['emar_administration_id' => $given]);
+                DB::table('emar_administrations')->insert(['facility_id' => $facility->id, 'client_id' => $oxy->client_id, 'medication_id' => $oxy->id,
+                    'caregiver_id' => $cg1->id, 'scheduled_date' => now()->toDateString(), 'scheduled_time' => 'PRN', 'status' => 'given',
+                    'administered_at' => now()->subMinutes(30), 'prn_reason' => 'Back pain 5/10', 'prn_followup_due_at' => now()->addMinutes(30),
+                    'created_at' => now(), 'updated_at' => now()]);
+                $log('given', -1, 28, now()->subMinutes(30));
+            }
+
             // Today's visits: one done, one in progress, three scheduled
             $visit = fn ($c, $cg, $status, array $extra = []) => Visit::withoutGlobalScopes()->forceCreate($extra + [
                 'organization_id' => $org, 'client_id' => $c->id, 'facility_id' => $facility->id, 'caregiver_id' => $cg->id,
@@ -216,7 +241,7 @@ class DemoFacility extends Command
             DB::table('incident_reports')->where('facility_id', $f->id)->delete();
             DB::table('alerts')->where('facility_id', $f->id)->delete();
             DB::table('care_plans')->where('facility_id', $f->id)->delete();
-            foreach (['care_task_checks', 'invoices', 'care_watch_flags'] as $t) {
+            foreach (['care_task_checks', 'invoices', 'care_watch_flags', 'medication_stock_events'] as $t) {
                 if (\Illuminate\Support\Facades\Schema::hasTable($t)) {
                     DB::table($t)->where('facility_id', $f->id)->delete();
                 }
