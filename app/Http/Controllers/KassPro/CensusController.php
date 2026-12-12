@@ -48,7 +48,7 @@ class CensusController extends Controller
             ->get();
 
         $clientIds = $clients->pluck('id');
-        $today = Carbon::today();
+        $today = Carbon::today(config('app.local_timezone'));
 
         // Today's visits per patient
         $todayVisits = Visit::withoutGlobalScopes()

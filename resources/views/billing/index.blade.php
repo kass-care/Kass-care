@@ -6,7 +6,7 @@
 
     $visiblePlans = collect($plans)->filter(function ($plan, $key) use ($role) {
         if ($role === 'admin') {
-            return $key === 'facility';
+            return in_array($key, ['facility', 'facility_unlimited']);
         }
 
         if ($role === 'provider') {

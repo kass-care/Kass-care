@@ -72,6 +72,7 @@ class KassNav
             'admin' => [
                 'Facility' => [
                     ['Home', 'home', ['facility.admin.home', 'dashboard']],
+                    ['My homes', 'building', ['facility.homes.index']],
                     ['Census', 'grid', ['kc.census']],
                     ['Patients', 'users', ['facility.patients.index']],
                     ['Care plans', 'clipboard', ['facility.care-plans.index', 'facility.care-plans.show', 'facility.care-plans.create', 'facility.care-plans.edit']],

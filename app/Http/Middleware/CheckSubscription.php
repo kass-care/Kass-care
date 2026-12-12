@@ -52,8 +52,12 @@ class CheckSubscription
             if ($status === 'trialing' && (! $facility->trial_ends_at || now()->lessThanOrEqualTo($facility->trial_ends_at))) {
                 return $next($request);
             }
+            // A paid owner subscription (Stripe) also keeps the home open.
+            if (($user->subscription_status ?? null) === 'active') {
+                return $next($request);
+            }
             if ($facility) {
-                // The facility's plan decides for everyone in it.
+                // Trial over and nothing paid.
                 return redirect()->route('billing.notice');
             }
         }

@@ -104,16 +104,16 @@ class CaregiverDashboardController extends Controller
             ->latest('id')
             ->get();
 
-        $todayVisits = $visits->filter(function ($visit) {
-            if (!empty($visit->visit_date) && Carbon::parse($visit->visit_date)->isToday()) {
-                return true;
+        // "Today" where the caregiver is, not in server (UTC) time.
+        $tz = config('app.local_timezone');
+        $localToday = now($tz)->toDateString();
+        $todayVisits = $visits->filter(function ($visit) use ($tz, $localToday) {
+            if (!empty($visit->visit_date)) {
+                return Carbon::parse($visit->visit_date)->toDateString() === $localToday;
             }
 
-            if (!empty($visit->start_time) && Carbon::parse($visit->start_time)->isToday()) {
-                return true;
-            }
-
-            return false;
+            return !empty($visit->start_time)
+                && Carbon::parse($visit->start_time, 'UTC')->timezone($tz)->toDateString() === $localToday;
         })->values();
 
         $activeVisit = $visits->first(function ($visit) {

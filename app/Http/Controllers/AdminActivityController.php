@@ -33,7 +33,7 @@ class AdminActivityController extends Controller
 
         $stats = [
             'total' => Activity::count(),
-            'today' => Activity::whereDate('created_at', now()->toDateString())->count(),
+            'today' => Activity::whereDate('created_at', now(config('app.local_timezone'))->toDateString())->count(),
             'admins' => Activity::whereIn('user_role', ['admin', 'super_admin'])->count(),
             'providers' => Activity::where('user_role', 'provider')->count(),
         ];

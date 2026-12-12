@@ -63,7 +63,7 @@ class FacilityHomeController extends Controller
                 ->whereDate('expires_at', '<=', now()->addDays(30))->count());
         }
 
-        $today = Carbon::today();
+        $today = Carbon::today(config('app.local_timezone'));
 
         $data['todayVisits'] = $this->safe(function () use ($facilityId, $today) {
             return Visit::with(['client', 'caregiver'])
@@ -81,7 +81,7 @@ class FacilityHomeController extends Controller
             }
             try {
                 $start = Carbon::parse($visit->start_time);
-                $start = Carbon::today()->setTimeFrom($start);
+                $start = Carbon::today(config('app.local_timezone'))->setTimeFrom($start);
                 return $start->lt(now()->subMinutes(15));
             } catch (\Throwable $e) {
                 return false;

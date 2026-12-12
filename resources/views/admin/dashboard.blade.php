@@ -21,7 +21,7 @@
 
     {{-- WELCOME --}}
     <section class="rounded-2xl bg-ink px-6 py-8 text-white lg:px-10">
-        <p class="text-xs font-bold uppercase tracking-[0.2em] text-teal-soft">{{ now()->format('l, F j') }}</p>
+        <p class="text-xs font-bold uppercase tracking-[0.2em] text-teal-soft">{{ now(config('app.local_timezone'))->format('l, F j') }}</p>
         <h2 class="mt-2 font-display text-3xl font-bold lg:text-4xl">Good to see you, {{ explode(' ', auth()->user()->name ?? 'Admin')[0] }}.</h2>
         <p class="mt-3 max-w-2xl text-white/75">
             @if($needsAttention->isEmpty())

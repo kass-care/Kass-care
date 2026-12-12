@@ -33,7 +33,7 @@
     $doneToday = $sortedToday->filter(fn ($v) => $statusKey($v->status ?? '') === 'completed')->count();
     $leftToday = $sortedToday->count() - $doneToday;
     $firstName = explode(' ', trim(auth()->user()->name ?? 'there'))[0];
-    $hour = now()->hour;
+    $hour = now(config('app.local_timezone'))->hour;
     $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
 @endphp
 
@@ -41,7 +41,7 @@
 
     <div class="kc-greeting">
         <h1>{{ $greeting }}, {{ $firstName }}</h1>
-        <p>{{ now()->format('l, F j') }}</p>
+        <p>{{ now(config('app.local_timezone'))->format('l, F j') }}</p>
     </div>
 
     {{-- The one thing to do right now --}}

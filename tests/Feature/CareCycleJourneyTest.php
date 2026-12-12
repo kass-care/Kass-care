@@ -295,6 +295,52 @@ class CareCycleJourneyTest extends TestCase
         \Illuminate\Support\Facades\Notification::assertSentTo($o, \App\Notifications\TrialRestarted::class);
     }
 
+    public function test_owner_runs_several_homes_within_plan_limit(): void
+    {
+        [$first, $owner] = $this->owner();
+        $owner->forceFill(['plan' => 'facility'])->save();
+        $resA = Client::withoutGlobalScopes()->forceCreate(['name' => 'Home A Resident ' . uniqid(), 'facility_id' => $first->id]);
+        $this->actingAs($owner)->get(route('facility.homes.index'))->assertOk()->assertSee('1 of 3 homes used');
+
+        $this->post(route('facility.homes.store'), ['name' => 'Second Home'])->assertRedirect();
+        $this->post(route('facility.homes.store'), ['name' => 'Third Home'])->assertRedirect();
+        $this->post(route('facility.homes.store'), ['name' => 'Fourth Home'])->assertSessionHas('error');
+        $this->assertCount(3, $owner->fresh()->allOwnedFacilityIds());
+
+        // Working in the third home: home A's resident is not shown there
+        $third = Facility::where('name', 'Third Home')->whereIn('id', $owner->allOwnedFacilityIds())->firstOrFail();
+        $this->assertSame((int) $third->id, (int) session('facility_id'));
+        $this->actingAs($owner->fresh()); // in the app the account is reloaded on every page
+        $this->get(route('facility.patients.index'))->assertOk()->assertDontSee($resA->name);
+        $this->post(route('facility.patients.store'), ['name' => 'Third Home Resident'])->assertSessionHasNoErrors();
+        $this->assertSame((int) $third->id, (int) Client::withoutGlobalScopes()->where('name', 'Third Home Resident')->value('facility_id'));
+
+        // Switch back to the first home
+        $this->post(route('select.facility', $first->id))->assertRedirect();
+        $this->actingAs($owner->fresh());
+        $this->get(route('facility.patients.index'))->assertSee($resA->name)->assertDontSee('Third Home Resident');
+
+        // Unlimited plan has no cap
+        $owner->refresh()->forceFill(['plan' => 'facility_unlimited'])->save();
+        $this->actingAs($owner);
+        $this->get(route('facility.homes.index'))->assertSee('unlimited homes');
+        $this->post(route('facility.homes.store'), ['name' => 'Fourth Home'])->assertSessionDoesntHaveErrors();
+        $this->assertCount(4, $owner->fresh()->allOwnedFacilityIds());
+
+        // Another owner cannot switch into these homes
+        [, $other] = $this->owner();
+        $this->actingAs($other)->post(route('select.facility', $third->id))->assertForbidden();
+
+        // A paying owner whose home still says 'pending' is let in
+        $first->forceFill(['subscription_status' => 'pending', 'trial_ends_at' => null])->save();
+        $owner->forceFill(['subscription_status' => 'active'])->save();
+        $this->actingAs($owner->fresh())->withSession(['facility_id' => $first->id])->get(route('facility.patients.index'))->assertOk();
+
+        // Provider Pro links to any number of homes
+        $pro = User::forceCreate(['name' => 'Pro', 'email' => 'pro' . uniqid() . '@example.com', 'password' => Hash::make('x-pass-123456'), 'role' => 'provider', 'plan' => 'provider_pro', 'subscription_status' => 'active']);
+        $this->assertSame(PHP_INT_MAX, $pro->providerFacilityLimit());
+    }
+
     public function test_facilities_cannot_see_each_other(): void
     {
         [$facA, $ownerA] = $this->owner();

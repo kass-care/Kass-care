@@ -33,7 +33,7 @@ class FamilyPortalController extends Controller
             ->take(40)
             ->get();
 
-        $today = Carbon::today();
+        $today = Carbon::today(config('app.local_timezone'));
         $isToday = fn ($v) => !empty($v->visit_date) && Carbon::parse($v->visit_date)->isSameDay($today);
 
         $current = $visits->first(fn ($v) => in_array(strtolower($v->status ?? ''), ['in_progress', 'in progress']));

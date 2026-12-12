@@ -158,7 +158,7 @@ function insertDutyTemplate(text) {
                         type="date"
                         name="visit_date"
                         id="visit_date"
-                        value="{{ old('visit_date', now()->format('Y-m-d')) }}"
+                        value="{{ old('visit_date', now(config('app.local_timezone'))->format('Y-m-d')) }}"
                         required
                         class="block w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     >

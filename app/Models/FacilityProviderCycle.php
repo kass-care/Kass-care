@@ -39,7 +39,7 @@ class FacilityProviderCycle extends Model
 
     public function getComputedStatusAttribute()
     {
-        $today = Carbon::today();
+        $today = Carbon::today(config('app.local_timezone'));
 
         if ($this->completed_for_cycle_at) {
             return 'completed';

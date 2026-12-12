@@ -12,7 +12,7 @@
     $r = fn ($name, $params = []) => Route::has($name) ? route($name, $params) : null;
 
     $firstName = explode(' ', trim(auth()->user()->name ?? ''))[0] ?: 'there';
-    $hour = now()->hour;
+    $hour = now(config('app.local_timezone'))->hour;
     $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
 
     $alertTypes = [
@@ -50,7 +50,7 @@
     <div class="kc-greeting" style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between">
         <div>
             <h1>{{ $greeting }}, {{ $firstName }}</h1>
-            <p>{{ now()->format('l, F j') }}{{ isset($selectedFacility) && $selectedFacility ? ' at ' . $selectedFacility->name : '' }}</p>
+            <p>{{ now(config('app.local_timezone'))->format('l, F j') }}{{ isset($selectedFacility) && $selectedFacility ? ' at ' . $selectedFacility->name : '' }}</p>
         </div>
 
         @if($providerFacilities->count() > 1 && Route::has('select.facility'))

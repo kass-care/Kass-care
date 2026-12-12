@@ -51,10 +51,10 @@ class CredentialController extends Controller
             ->get();
 
         $counts = [
-            'expired' => StaffCredential::where('facility_id', $facilityId)->whereNotNull('expires_on')->whereDate('expires_on', '<', today())->count(),
+            'expired' => StaffCredential::where('facility_id', $facilityId)->whereNotNull('expires_on')->whereDate('expires_on', '<', today(config('app.local_timezone')))->count(),
             'expiring' => StaffCredential::where('facility_id', $facilityId)->whereNotNull('expires_on')
-                ->whereDate('expires_on', '>=', today())
-                ->whereDate('expires_on', '<=', today()->addDays(StaffCredential::EXPIRING_DAYS))->count(),
+                ->whereDate('expires_on', '>=', today(config('app.local_timezone')))
+                ->whereDate('expires_on', '<=', today(config('app.local_timezone'))->addDays(StaffCredential::EXPIRING_DAYS))->count(),
             'all' => StaffCredential::where('facility_id', $facilityId)->count(),
         ];
 

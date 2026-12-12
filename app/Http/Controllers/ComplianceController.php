@@ -100,7 +100,7 @@ class ComplianceController extends Controller
         }
 
         $nextDue = Carbon::parse($nextDueAt)->startOfDay();
-        $today = now()->startOfDay();
+        $today = now(config('app.local_timezone'))->startOfDay();
 
         if ($nextDue->lessThan($today)) {
             return 'overdue';

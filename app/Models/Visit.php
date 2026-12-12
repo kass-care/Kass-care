@@ -109,8 +109,9 @@ class Visit extends Model
                 return;
             }
 
-            if (!empty($user->facility_id)) {
-                $query->where($query->getModel()->getTable() . '.facility_id', $user->facility_id);
+            $current = \App\Support\Tenant::selectedFacilityId($user);
+            if (!empty($current)) {
+                $query->where($query->getModel()->getTable() . '.facility_id', $current);
             } else {
                 $query->whereRaw('1 = 0');
             }

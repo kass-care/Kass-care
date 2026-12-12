@@ -92,7 +92,7 @@ class ProviderRoundsController extends Controller
             if ($lastVisit && $lastVisit->visit_date) {
                 $daysSinceVisit = Carbon::parse($lastVisit->visit_date)
                     ->startOfDay()
-                    ->diffInDays(now()->startOfDay());
+                    ->diffInDays(now(config('app.local_timezone'))->startOfDay());
 
                 if ($daysSinceVisit > 60) {
                     $alerts[] = 'Visit overdue';

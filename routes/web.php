@@ -109,6 +109,10 @@ Route::middleware('auth')->group(function () {
         // facilities, an owner's own facility, any facility for super admin).
         abort_unless(\App\Support\Tenant::mayAccess($user, $facility->id), 403, 'You do not have access to that facility.');
 
+        if ($user->role === 'admin') {
+            \App\Support\Tenant::switchOwnerHome($user, (int) $facility->id);
+        }
+
         session([
             'facility_id' => $facility->id,
             'facility_name' => $facility->name,
@@ -117,7 +121,7 @@ Route::middleware('auth')->group(function () {
         return match ($user->role) {
            'super_admin' => redirect()->route('admin.dashboard')
     ->with('success', 'Facility context changed to: ' . $facility->name),
-            'admin' => redirect()->route('facility.visits.index'),
+            'admin' => redirect()->route('facility.admin.home')->with('success', 'You are now working in ' . $facility->name . '.'),
             'provider' => redirect()->route('provider.dashboard'),
             default => redirect()->route('dashboard'),
         };
@@ -388,7 +392,7 @@ Route::middleware(['auth'])->group(function () {
 | Facility routes — Admin
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'role:admin,super_admin', 'check.subscription', 'check.plan:facility'])
+Route::middleware(['auth', 'role:admin,super_admin', 'check.subscription', 'check.plan:facility,facility_unlimited'])
     ->prefix('facility')
     ->name('facility.')
     ->group(function () {
@@ -421,6 +425,9 @@ Route::post('/messages/{message}/reply', [ProviderMessageController::class, 'rep
         Route::get('/patients/{id}', [PatientController::class, 'show'])->name('patients.show');
         Route::get('/patients/{id}/edit', [PatientController::class, 'edit'])->name('patients.edit');
         Route::put('/patients/{id}', [\App\Http\Controllers\Facility\PatientController::class, 'update'])->name('patients.update');
+
+        Route::get('/homes', [\App\Http\Controllers\Facility\HomesController::class, 'index'])->name('homes.index');
+        Route::post('/homes', [\App\Http\Controllers\Facility\HomesController::class, 'store'])->name('homes.store');
 
         // Home care agency tools
         Route::get('/schedule', [\App\Http\Controllers\Facility\AgencyController::class, 'schedule'])->name('agency.schedule');

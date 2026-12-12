@@ -30,7 +30,7 @@
     <div class="kc-page-head">
         <div>
             <h1>{{ $facilityName }}</h1>
-            <p>{{ now()->format('l, F j') }}. Here is your agency today.</p>
+            <p>{{ now(config('app.local_timezone'))->format('l, F j') }}. Here is your agency today.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
             @if($r('facility.visits.create'))<a class="kc-btn kc-btn--primary" href="{{ $r('facility.visits.create') }}"><x-kc-icon name="calendar" /> Schedule a visit</a>@endif

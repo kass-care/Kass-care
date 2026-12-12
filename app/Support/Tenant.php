@@ -21,6 +21,7 @@ class Tenant
         return match ($user->role) {
             'super_admin' => null,
             'provider' => $user->linkedFacilityIds(),
+            'admin' => $user->allOwnedFacilityIds(),
             default => $user->facility_id ? [(int) $user->facility_id] : [],
         };
     }
@@ -46,5 +47,23 @@ class Tenant
         return $user && $user->role !== 'super_admin' && $user->role !== 'provider' && $user->facility_id
             ? (int) $user->facility_id
             : null;
+    }
+
+    /**
+     * An owner with several homes works in one at a time. Their account's
+     * facility_id is the home they are working in, so every page follows.
+     */
+    public static function switchOwnerHome(User $owner, int $facilityId): void
+    {
+        if ($owner->role !== 'admin' || ! static::mayAccess($owner, $facilityId)) {
+            return;
+        }
+        foreach (array_filter([(int) $owner->facility_id, $facilityId]) as $id) {
+            \Illuminate\Support\Facades\DB::table('facility_owners')->insertOrIgnore([
+                'user_id' => $owner->id, 'facility_id' => $id, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        $owner->forceFill(['facility_id' => $facilityId])->save();
+        session(['facility_id' => $facilityId]);
     }
 }

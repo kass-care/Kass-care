@@ -41,7 +41,7 @@ class BillingController extends Controller
         $plans = $this->plans();
 
         $request->validate([
-            'plan' => 'required|string|in:facility,provider_solo,provider_pro',
+            'plan' => 'required|string|in:facility,facility_unlimited,provider_solo,provider_pro',
         ]);
 
         $selectedPlan = $request->plan;
@@ -51,7 +51,7 @@ class BillingController extends Controller
 if (empty($priceId) || str_contains($priceId, 'PUT_')) {
     return back()->with('error', 'Stripe price is not configured for this plan yet.');
 }        
-$facilityLimit = $selectedPlanConfig['facility_limit'];
+$facilityLimit = $selectedPlanConfig['facility_limit'] ?? 9999; // 9999 = unlimited
 
         $user->update([
             'plan' => $selectedPlan,
@@ -83,7 +83,7 @@ $facilityLimit = $selectedPlanConfig['facility_limit'];
             $plan = 'facility';
         }
 
-        $facilityLimit = $plans[$plan]['facility_limit'];
+        $facilityLimit = $plans[$plan]['facility_limit'] ?? 9999; // 9999 = unlimited
 
         $user->update([
             'plan' => $plan,
@@ -94,6 +94,8 @@ $facilityLimit = $selectedPlanConfig['facility_limit'];
         ]);
 
         if ($user->role === 'admin') {
+            \App\Models\Facility::whereIn('id', array_filter(array_merge([$user->facility_id], $user->ownedFacilityIds())))
+                ->update(['subscription_status' => 'active', 'plan' => $plan, 'facility_limit' => $facilityLimit]);
             if (! session()->has('facility_id') && ! empty($user->facility_id)) {
                 session(['facility_id' => $user->facility_id]);
             }

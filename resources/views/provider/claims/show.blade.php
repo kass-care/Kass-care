@@ -215,7 +215,7 @@
                                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
                                         <div class="kc-field">
                                             <label for="payment_date">Date paid</label>
-                                            <input id="payment_date" name="payment_date" type="date" class="kc-input" required value="{{ old('payment_date', now()->toDateString()) }}">
+                                            <input id="payment_date" name="payment_date" type="date" class="kc-input" required value="{{ old('payment_date', now(config('app.local_timezone'))->toDateString()) }}">
                                             @error('payment_date')<p class="kc-field-error">{{ $message }}</p>@enderror
                                         </div>
                                         <div class="kc-field">

@@ -44,7 +44,7 @@ class StaffCredential extends Model
             return 'no_expiry';
         }
 
-        $today = Carbon::today();
+        $today = Carbon::today(config('app.local_timezone'));
 
         if ($this->expires_on->lt($today)) {
             return 'expired';
@@ -60,6 +60,6 @@ class StaffCredential extends Model
     public function scopeNeedsAttention($query)
     {
         return $query->whereNotNull('expires_on')
-            ->whereDate('expires_on', '<=', Carbon::today()->addDays(self::EXPIRING_DAYS));
+            ->whereDate('expires_on', '<=', Carbon::today(config('app.local_timezone'))->addDays(self::EXPIRING_DAYS));
     }
 }

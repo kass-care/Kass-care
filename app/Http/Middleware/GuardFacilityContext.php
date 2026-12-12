@@ -23,8 +23,11 @@ class GuardFacilityContext
             if ($selected && ! Tenant::mayAccess($user, $selected)) {
                 $request->session()->forget(['facility_id', 'facility_name']);
             }
-            // Owners, caregivers and family always work in their own facility.
-            if (! in_array($user->role, ['super_admin', 'provider'], true) && $user->facility_id) {
+            // Caregivers and family always work in their own facility; owners
+            // work in their first home unless they switched to another they own.
+            if (in_array($user->role, ['caregiver', 'family'], true) && $user->facility_id) {
+                $request->session()->put('facility_id', (int) $user->facility_id);
+            } elseif ($user->role === 'admin' && $user->facility_id && ! $request->session()->get('facility_id')) {
                 $request->session()->put('facility_id', (int) $user->facility_id);
             }
         }

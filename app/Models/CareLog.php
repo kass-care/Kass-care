@@ -53,9 +53,10 @@ class CareLog extends Model
                 return;
             }
 
-            if (!empty($user->facility_id)) {
-                $query->whereHas('visit', function (Builder $visitQuery) use ($user) {
-                    $visitQuery->where('facility_id', $user->facility_id);
+            $current = \App\Support\Tenant::selectedFacilityId($user);
+            if (!empty($current)) {
+                $query->whereHas('visit', function (Builder $visitQuery) use ($current) {
+                    $visitQuery->where('facility_id', $current);
                 });
             } else {
                 $query->whereRaw('1 = 0');

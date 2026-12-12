@@ -11,9 +11,9 @@ class CalendarController extends Controller
 {
     public function index()
     {
-        $todayVisits = Visit::whereDate('visit_date', today())->count();
+        $todayVisits = Visit::whereDate('visit_date', today(config('app.local_timezone')))->count();
 
-        $completedToday = Visit::whereDate('visit_date', today())
+        $completedToday = Visit::whereDate('visit_date', today(config('app.local_timezone')))
             ->where('status', 'completed')
             ->count();
 

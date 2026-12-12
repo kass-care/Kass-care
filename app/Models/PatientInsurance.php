@@ -67,8 +67,8 @@ class PatientInsurance extends Model
     public function isCurrent(): bool
     {
         return $this->is_active
-            && (! $this->effective_date || $this->effective_date->lte(today()))
-            && (! $this->end_date || $this->end_date->gte(today()));
+            && (! $this->effective_date || $this->effective_date->lte(today(config('app.local_timezone'))))
+            && (! $this->end_date || $this->end_date->gte(today(config('app.local_timezone'))));
     }
 
     /** The patient's current primary insurance, if any. */
@@ -77,7 +77,7 @@ class PatientInsurance extends Model
         return static::where('client_id', $clientId)
             ->where('priority', 'primary')
             ->where('is_active', true)
-            ->where(fn ($q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', today()))
+            ->where(fn ($q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', today(config('app.local_timezone'))))
             ->latest('id')
             ->first();
     }

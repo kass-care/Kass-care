@@ -71,7 +71,7 @@
                     <input id="date_of_birth"
                            name="date_of_birth"
                            type="date"
-                           max="{{ now()->toDateString() }}"
+                           max="{{ now(config('app.local_timezone'))->toDateString() }}"
                            value="{{ old('date_of_birth') }}"
                            class="mt-2 w-full rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500">
                 </div>

@@ -56,7 +56,7 @@ class PatientInsuranceController extends Controller
 
         $insurance->update([
             'is_active' => false,
-            'end_date' => $insurance->end_date ?? today(),
+            'end_date' => $insurance->end_date ?? today(config('app.local_timezone')),
         ]);
 
         return redirect()->route('provider.insurance.index', $client)->with('success', 'Insurance ended. It stays in the history.');

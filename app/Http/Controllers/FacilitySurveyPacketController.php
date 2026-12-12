@@ -68,6 +68,6 @@ class FacilitySurveyPacketController extends Controller
             'score'
         ));
 
-        return $pdf->download('kasscare-state-survey-packet-' . now()->format('Y-m-d') . '.pdf');
+        return $pdf->download('kasscare-state-survey-packet-' . now(config('app.local_timezone'))->format('Y-m-d') . '.pdf');
     }
 }

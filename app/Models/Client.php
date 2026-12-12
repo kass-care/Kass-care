@@ -108,9 +108,10 @@ class Client extends Model
                 return;
             }
 
-            // Everyone else sees only their own facility; no facility means nothing.
-            if (!empty($user->facility_id)) {
-                $query->where($query->getModel()->getTable() . '.facility_id', $user->facility_id);
+            // Everyone else sees only the facility they work in; none means nothing.
+            $current = \App\Support\Tenant::selectedFacilityId($user);
+            if (!empty($current)) {
+                $query->where($query->getModel()->getTable() . '.facility_id', $current);
             } else {
                 $query->whereRaw('1 = 0');
             }

@@ -24,7 +24,7 @@ class CaregiverEmarController extends Controller
             ->orderBy('name')
             ->get();
 
-        $today = now()->toDateString();
+        $today = now(config('app.local_timezone'))->toDateString();
 
         $administrations = EmarAdministration::where('facility_id', $facilityId)
             ->whereDate('scheduled_date', $today)
@@ -58,7 +58,7 @@ class CaregiverEmarController extends Controller
                 'facility_id' => $facilityId,
                 'client_id' => $medication->client_id,
                 'medication_id' => $medication->id,
-                'scheduled_date' => now()->toDateString(),
+                'scheduled_date' => now(config('app.local_timezone'))->toDateString(),
                 'scheduled_time' => $validated['scheduled_time'] ?? null,
             ],
             [

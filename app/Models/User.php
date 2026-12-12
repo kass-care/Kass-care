@@ -121,7 +121,12 @@ public function providerFacilities()
      */
     public function providerFacilityLimit(): int
     {
-        return (int) ($this->planConfig()['facility_limit'] ?? 1);
+        $config = $this->planConfig() ?? [];
+        if (array_key_exists('facility_limit', $config) && $config['facility_limit'] === null) {
+            return PHP_INT_MAX; // unlimited plan
+        }
+
+        return (int) ($config['facility_limit'] ?? 1);
     }
 
     /**
@@ -144,6 +149,33 @@ public function providerFacilities()
      * Facilities this provider works at: linked in facility_provider, or set
      * as the facility's provider on older facilities.
      */
+    /** Extra homes an owner runs beyond their first (facility_id). */
+    public function ownedFacilityIds(): array
+    {
+        static $hasTable = null;
+        $hasTable ??= \Illuminate\Support\Facades\Schema::hasTable('facility_owners');
+        if ($this->role !== 'admin' || ! $hasTable) {
+            return [];
+        }
+
+        return \Illuminate\Support\Facades\DB::table('facility_owners')->where('user_id', $this->id)
+            ->pluck('facility_id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /** Every home this owner runs, first one first. */
+    public function allOwnedFacilityIds(): array
+    {
+        return array_values(array_unique(array_filter(array_merge([(int) $this->facility_id], $this->ownedFacilityIds()))));
+    }
+
+    /** How many homes the owner's plan allows (null = no limit). */
+    public function homeLimit(): ?int
+    {
+        $limit = config('plans.' . ($this->plan ?: 'facility') . '.facility_limit');
+
+        return $limit ? (int) $limit : null;
+    }
+
     public function linkedFacilityIds(): array
     {
         $ids = \Illuminate\Support\Facades\DB::table('facility_provider')

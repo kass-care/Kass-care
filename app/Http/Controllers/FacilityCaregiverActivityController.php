@@ -18,7 +18,7 @@ class FacilityCaregiverActivityController extends Controller
         $facilityId = session('facility_id') ?? $user->facility_id;
         abort_if(!$facilityId, 403, 'No facility selected.');
 
-        $today = now()->toDateString();
+        $today = now(config('app.local_timezone'))->toDateString();
 
         $visitsToday = Visit::with(['client', 'caregiver'])
             ->where('facility_id', $facilityId)
@@ -151,7 +151,7 @@ $medicationIssues = $emarToday->whereIn('status', [
 
 $correctionsToday = EmarAdministration::where('facility_id', $facilityId)
     ->where('is_corrected', true)
-    ->whereDate('corrected_at', today())
+    ->whereDate('corrected_at', today(config('app.local_timezone')))
     ->count();
 
 $gpsPending = $shiftsToday->filter(function ($shift) {

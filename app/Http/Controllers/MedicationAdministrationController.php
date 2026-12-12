@@ -20,7 +20,7 @@ class MedicationAdministrationController extends Controller
             'medication_id' => $medication->id,
             'client_id' => $medication->client_id,
             'caregiver_id' => auth()->id(),
-            'administration_date' => now()->toDateString(),
+            'administration_date' => now(config('app.local_timezone'))->toDateString(),
             'scheduled_time' => $data['scheduled_time'] ?? null,
             'administered_at' => in_array($data['status'], ['given', 'prn']) ? now() : null,
             'status' => $data['status'],
