@@ -984,6 +984,14 @@ Route::middleware(['auth', 'role:caregiver'])
 */
 
 Route::middleware('auth')->group(function () {
+    // Choose the app language (caregivers can work in their own language)
+    Route::post('/language', function (\Illuminate\Http\Request $request) {
+        $data = $request->validate(['locale' => ['required', 'in:' . implode(',', array_keys(config('languages')))]]);
+        $request->user()->forceFill(['locale' => $data['locale'] === 'en' ? null : $data['locale']])->save();
+
+        return back();
+    })->name('language.update');
+
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

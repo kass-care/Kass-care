@@ -7,13 +7,13 @@
         <div class="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
                 <p class="text-xs font-semibold tracking-[0.25em] text-indigo-600 uppercase">
-                    KASS CARE
+                    {{ __('KASS CARE') }}
                 </p>
                 <h1 class="mt-2 text-3xl font-bold text-slate-900">
-                    Caregiver Visits
+                    {{ __('Caregiver Visits') }}
                 </h1>
                 <p class="mt-2 text-sm text-slate-600">
-                    View assigned visits, check in, check out, and track EVV activity.
+                    {{ __('View assigned visits, check in, check out, and track EVV activity.') }}
                 </p>
             </div>
         </div>
@@ -131,36 +131,36 @@
                             <div class="flex items-start justify-between gap-4">
                                 <div>
                                     <p class="text-xs uppercase tracking-[0.25em] text-indigo-100 font-semibold">
-                                        Assigned Visit
+                                        {{ __('Assigned Visit') }}
                                     </p>
                                     <h2 class="mt-2 text-3xl font-bold leading-tight">
                                         {{ $clientName }}
                                     </h2>
                                     <p class="mt-2 text-sm text-indigo-100">
-                                        Facility: {{ $facilityName }}
+                                        {{ __('Facility:') }} {{ $facilityName }}
                                     </p>
                                 </div>
 
                                 <div>
                                     @if($status === 'completed')
                                         <span class="inline-flex rounded-full bg-green-100 px-4 py-2 text-xs font-bold text-green-700">
-                                            Completed
+                                            {{ __('Completed') }}
                                         </span>
                                     @elseif($status === 'in_progress')
                                         <span class="inline-flex rounded-full bg-yellow-100 px-4 py-2 text-xs font-bold text-yellow-700">
-                                            In Progress
+                                            {{ __('In Progress') }}
                                         </span>
                                            <a href="{{ route('caregiver.visits.report-issue', $visit) }}"
    class="inline-flex items-center justify-center rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white shadow hover:bg-red-700">
-    ⚠️ Report Issue
+    {{ __('⚠️ Report Issue') }}
 </a>
                                     @elseif($status === 'missed')
                                         <span class="inline-flex rounded-full bg-red-100 px-4 py-2 text-xs font-bold text-red-700">
-                                            Missed
+                                            {{ __('Missed') }}
                                         </span>
                                     @else
                                         <span class="inline-flex rounded-full bg-blue-100 px-4 py-2 text-xs font-bold text-blue-700">
-                                            Scheduled
+                                            {{ __('Scheduled') }}
                                         </span>
                                     @endif
                                 </div>
@@ -170,32 +170,32 @@
                         <div class="px-6 py-5">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                                 <div class="rounded-xl bg-slate-50 p-4">
-                                    <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">Visit Date</p>
+                                    <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">{{ __('Visit Date') }}</p>
                                     <p class="mt-1 text-2xl font-bold text-slate-900">{{ $visitDate }}</p>
                                 </div>
 
                                 <div class="rounded-xl bg-slate-50 p-4">
-                                    <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">Visit Time</p>
+                                    <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">{{ __('Visit Time') }}</p>
                                     <p class="mt-1 text-2xl font-bold text-slate-900">{{ $visitTime }}</p>
                                 </div>
 
                                 <div class="rounded-xl bg-slate-50 p-4">
-                                    <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">Check In</p>
+                                    <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">{{ __('Check In') }}</p>
                                     <p class="mt-1 text-xl font-bold text-slate-900">{{ $checkInText }}</p>
                                 </div>
 
                                 <div class="rounded-xl bg-slate-50 p-4">
-                                    <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">Check Out</p>
+                                    <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">{{ __('Check Out') }}</p>
                                     <p class="mt-1 text-xl font-bold text-slate-900">{{ $checkOutText }}</p>
                                 </div>
 
                                 <div class="rounded-xl bg-slate-50 p-4">
-                                    <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">Duration</p>
+                                    <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">{{ __('Duration') }}</p>
                                     <p class="mt-1 text-xl font-bold text-slate-900">{{ $durationText }}</p>
                                 </div>
 
                                 <div class="rounded-xl bg-slate-50 p-4">
-                                    <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">Provider</p>
+                                    <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">{{ __('Provider') }}</p>
                                     <p class="mt-1 text-xl font-bold text-slate-900">{{ $providerName }}</p>
                                 </div>
                             </div>
@@ -210,7 +210,7 @@
                                         <button
                                             type="submit"
                                             class="inline-flex items-center justify-center rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white hover:bg-green-700 transition">
-                                            Check In
+                                            {{ __('Check In') }}
                                         </button>
                                     </form>
                                 @endif
@@ -224,7 +224,7 @@
                                         <button
                                             type="submit"
                                             class="inline-flex items-center justify-center rounded-xl bg-red-600 px-5 py-3 text-sm font-semibold text-white hover:bg-red-700 transition">
-                                            Check Out
+                                            {{ __('Check Out') }}
                                         </button>
                                     </form>
                                 @endif
@@ -232,28 +232,28 @@
                                 @if($visit->client_id)
                                 <a href="{{ route('caregiver.care-plans.show', $visit->client_id) }}"
                                    class="inline-flex items-center justify-center rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
-                                    Care plan
+                                    {{ __('Care plan') }}
                                 </a>
                                 @endif
                                 <a href="{{ route('caregiver.care-logs.create', ['visit_id' => $visit->id]) }}"
                                    class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700 transition">
-                                    Open Visit
+                                    {{ __('Open Visit') }}
                                 </a>
                             </div>
 
                             @if($visit->check_in_latitude && $visit->check_in_longitude)
                                 <div class="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
-                                    <p class="font-semibold text-slate-900">Check-In GPS</p>
-                                    <p class="mt-1">Lat: {{ $visit->check_in_latitude }}</p>
-                                    <p>Lng: {{ $visit->check_in_longitude }}</p>
+                                    <p class="font-semibold text-slate-900">{{ __('Check-In GPS') }}</p>
+                                    <p class="mt-1">{{ __('Lat:') }} {{ $visit->check_in_latitude }}</p>
+                                    <p>{{ __('Lng:') }} {{ $visit->check_in_longitude }}</p>
                                 </div>
                             @endif
 
                             @if($visit->check_out_latitude && $visit->check_out_longitude)
                                 <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
-                                    <p class="font-semibold text-slate-900">Check-Out GPS</p>
-                                    <p class="mt-1">Lat: {{ $visit->check_out_latitude }}</p>
-                                    <p>Lng: {{ $visit->check_out_longitude }}</p>
+                                    <p class="font-semibold text-slate-900">{{ __('Check-Out GPS') }}</p>
+                                    <p class="mt-1">{{ __('Lat:') }} {{ $visit->check_out_latitude }}</p>
+                                    <p>{{ __('Lng:') }} {{ $visit->check_out_longitude }}</p>
                                 </div>
                             @endif
 
@@ -266,15 +266,15 @@
                 <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-indigo-100">
                     <span class="text-2xl">🗓️</span>
                 </div>
-                <h2 class="mt-4 text-2xl font-bold text-slate-900">No visits assigned yet</h2>
+                <h2 class="mt-4 text-2xl font-bold text-slate-900">{{ __('No visits assigned yet') }}</h2>
                 <p class="mt-2 text-sm text-slate-600">
-                    Once visits are assigned to this caregiver, they will appear here for EVV check-in and check-out.
+                    {{ __('Once visits are assigned to this caregiver, they will appear here for EVV check-in and check-out.') }}
                 </p>
 
                 <div class="mt-6">
                     <a href="{{ route('caregiver.dashboard') }}"
                        class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700 transition">
-                        Back to Dashboard
+                        {{ __('Back to Dashboard') }}
                     </a>
                 </div>
             </div>

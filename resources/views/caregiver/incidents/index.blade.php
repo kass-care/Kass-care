@@ -8,21 +8,21 @@
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <p class="text-xs font-bold uppercase tracking-[0.25em] text-red-100">
-                        KassCare Safety & Incident Center
+                        {{ __('KassCare Safety & Incident Center') }}
                     </p>
 
                     <h1 class="mt-2 text-3xl font-black">
-                        🚨 Incident Reports
+                        {{ __('🚨 Incident Reports') }}
                     </h1>
 
                     <p class="mt-2 max-w-3xl text-red-100">
-                        Document, track, and review resident safety events, falls, medication errors, injuries, and emergency transfers.
+                        {{ __('Document, track, and review resident safety events, falls, medication errors, injuries, and emergency transfers.') }}
                     </p>
                 </div>
 
                 <a href="{{ route('caregiver.incidents.create') }}"
                    class="rounded-2xl bg-white px-5 py-3 font-black text-red-800 shadow hover:bg-red-50">
-                    + New Incident
+                    {{ __('+ New Incident') }}
                 </a>
             </div>
         </div>
@@ -42,29 +42,29 @@
 
         <div class="mb-6 grid gap-4 md:grid-cols-4">
             <div class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-                <p class="text-xs font-bold uppercase tracking-widest text-slate-500">Total Reports</p>
+                <p class="text-xs font-bold uppercase tracking-widest text-slate-500">{{ __('Total Reports') }}</p>
                 <h2 class="mt-3 text-4xl font-black text-slate-900">{{ $total }}</h2>
             </div>
 
             <div class="rounded-3xl border border-amber-200 bg-amber-50 p-5 shadow-sm">
-                <p class="text-xs font-bold uppercase tracking-widest text-amber-700">Open</p>
+                <p class="text-xs font-bold uppercase tracking-widest text-amber-700">{{ __('Open') }}</p>
                 <h2 class="mt-3 text-4xl font-black text-amber-800">{{ $openCount }}</h2>
             </div>
 
             <div class="rounded-3xl border border-red-200 bg-red-50 p-5 shadow-sm">
-                <p class="text-xs font-bold uppercase tracking-widest text-red-700">Critical</p>
+                <p class="text-xs font-bold uppercase tracking-widest text-red-700">{{ __('Critical') }}</p>
                 <h2 class="mt-3 text-4xl font-black text-red-800">{{ $criticalCount }}</h2>
             </div>
 
             <div class="rounded-3xl border border-orange-200 bg-orange-50 p-5 shadow-sm">
-                <p class="text-xs font-bold uppercase tracking-widest text-orange-700">High Severity</p>
+                <p class="text-xs font-bold uppercase tracking-widest text-orange-700">{{ __('High Severity') }}</p>
                 <h2 class="mt-3 text-4xl font-black text-orange-800">{{ $highCount }}</h2>
             </div>
         </div>
 
         <div class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
             <div class="border-b border-slate-200 px-6 py-4">
-                <h2 class="text-xl font-black text-slate-900">Recent Incident Reports</h2>
+                <h2 class="text-xl font-black text-slate-900">{{ __('Recent Incident Reports') }}</h2>
             </div>
 
             <div class="divide-y divide-slate-100">
@@ -100,12 +100,12 @@
                                 </div>
 
                                 <p class="mt-2 text-sm text-slate-600">
-                                    <strong>Resident:</strong> {{ $clientName }}
-                                    · <strong>Location:</strong> {{ $report->location ?? 'N/A' }}
+                                    <strong>{{ __('Resident:') }}</strong> {{ $clientName }}
+                                    · <strong>{{ __('Location:') }}</strong> {{ $report->location ?? 'N/A' }}
                                 </p>
 
                                 <p class="mt-1 text-xs font-semibold text-slate-400">
-                                    Reported {{ optional($report->created_at)->format('M j, Y g:i A') }}
+                                    {{ __('Reported') }} {{ optional($report->created_at)->format('M j, Y g:i A') }}
                                 </p>
 
                                 <p class="mt-3 text-sm text-slate-700">
@@ -116,10 +116,10 @@
                     </div>
                 @empty
                     <div class="p-10 text-center">
-                        <p class="text-lg font-bold text-slate-700">No incident reports yet.</p>
+                        <p class="text-lg font-bold text-slate-700">{{ __('No incident reports yet.') }}</p>
                         <a href="{{ route('caregiver.incidents.create') }}"
                            class="mt-4 inline-flex rounded-xl bg-red-700 px-5 py-3 font-bold text-white">
-                            Create First Incident
+                            {{ __('Create First Incident') }}
                         </a>
                     </div>
                 @endforelse

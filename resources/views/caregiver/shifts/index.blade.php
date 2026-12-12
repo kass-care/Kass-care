@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>My Shifts | KassCare</title>
+    <title>{{ __('My Shifts | KassCare') }}</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 
@@ -10,16 +10,16 @@
 <div class="max-w-6xl mx-auto px-6 py-10">
 
     <div class="mb-10">
-        <p class="text-xs uppercase tracking-[0.35em] text-emerald-300">KASSCARE CAREGIVER</p>
-        <h1 class="mt-3 text-5xl font-black">My Assigned Shifts</h1>
+        <p class="text-xs uppercase tracking-[0.35em] text-emerald-300">{{ __('KASSCARE CAREGIVER') }}</p>
+        <h1 class="mt-3 text-5xl font-black">{{ __('My Assigned Shifts') }}</h1>
         <p class="mt-4 text-emerald-100/70 text-lg">
-            View assigned residents, duties, notes, GPS EVV clock-in, and shift instructions.
+            {{ __('View assigned residents, duties, notes, GPS EVV clock-in, and shift instructions.') }}
         </p>
 
         <div class="mt-5 flex flex-wrap gap-3">
             <a href="{{ route('caregiver.dashboard') }}"
                class="rounded-xl bg-white/10 px-4 py-2 text-sm font-bold text-white hover:bg-white/20">
-                ← Back to Dashboard
+                {{ __('← Back to Dashboard') }}
             </a>
         </div>
     </div>
@@ -30,7 +30,7 @@
 
                 <div class="flex flex-wrap items-start justify-between gap-5">
                     <div>
-                        <p class="text-xs uppercase tracking-[0.3em] text-emerald-300">Shift Date</p>
+                        <p class="text-xs uppercase tracking-[0.3em] text-emerald-300">{{ __('Shift Date') }}</p>
                         <h2 class="mt-2 text-3xl font-black">
                             {{ $shift->shift_date?->format('F d, Y') }}
                         </h2>
@@ -38,12 +38,12 @@
 
                     <div class="flex gap-3">
                         <div class="rounded-2xl bg-emerald-950 p-4">
-                            <p class="text-xs uppercase tracking-[0.3em] text-emerald-400">Start</p>
+                            <p class="text-xs uppercase tracking-[0.3em] text-emerald-400">{{ __('Start') }}</p>
                             <p class="mt-2 text-xl font-bold">{{ $shift->shift_start ?? '--' }}</p>
                         </div>
 
                         <div class="rounded-2xl bg-emerald-950 p-4">
-                            <p class="text-xs uppercase tracking-[0.3em] text-emerald-400">End</p>
+                            <p class="text-xs uppercase tracking-[0.3em] text-emerald-400">{{ __('End') }}</p>
                             <p class="mt-2 text-xl font-bold">{{ $shift->shift_end ?? '--' }}</p>
                         </div>
                     </div>
@@ -64,7 +64,7 @@
 
                             <button type="submit"
                                     class="rounded-2xl bg-emerald-400 px-5 py-3 text-sm font-black text-emerald-950">
-                                ✅ Clock In
+                                {{ __('✅ Clock In') }}
                             </button>
                         </form>
                     @elseif(!$shift->clock_out_at)
@@ -77,12 +77,12 @@
 
                             <button type="submit"
                                     class="rounded-2xl bg-amber-400 px-5 py-3 text-sm font-black text-amber-950">
-                                ⏱ Clock Out
+                                {{ __('⏱ Clock Out') }}
                             </button>
                         </form>
                     @else
                         <span class="rounded-2xl bg-slate-700 px-5 py-3 text-sm font-black text-white">
-                            ✅ Shift Completed
+                            {{ __('✅ Shift Completed') }}
                         </span>
                     @endif
                 </div>
@@ -90,27 +90,27 @@
                 @if($shift->clock_in_at || $shift->clock_out_at)
                     <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div class="rounded-2xl bg-emerald-950 p-4">
-                            <p class="text-xs uppercase tracking-[0.3em] text-emerald-400">Clock In</p>
+                            <p class="text-xs uppercase tracking-[0.3em] text-emerald-400">{{ __('Clock In') }}</p>
                             <p class="mt-2 text-sm font-bold">
                                 {{ $shift->clock_in_at?->format('M d, Y h:i A') ?? 'Not clocked in' }}
                             </p>
 
                             @if($shift->clock_in_latitude && $shift->clock_in_longitude)
                                 <p class="mt-2 text-xs text-emerald-200/70">
-                                    GPS: {{ $shift->clock_in_latitude }}, {{ $shift->clock_in_longitude }}
+                                    {{ __('GPS:') }} {{ $shift->clock_in_latitude }}, {{ $shift->clock_in_longitude }}
                                 </p>
                             @endif
                         </div>
 
                         <div class="rounded-2xl bg-emerald-950 p-4">
-                            <p class="text-xs uppercase tracking-[0.3em] text-emerald-400">Clock Out</p>
+                            <p class="text-xs uppercase tracking-[0.3em] text-emerald-400">{{ __('Clock Out') }}</p>
                             <p class="mt-2 text-sm font-bold">
                                 {{ $shift->clock_out_at?->format('M d, Y h:i A') ?? 'Not clocked out' }}
                             </p>
 
                             @if($shift->clock_out_latitude && $shift->clock_out_longitude)
                                 <p class="mt-2 text-xs text-emerald-200/70">
-                                    GPS: {{ $shift->clock_out_latitude }}, {{ $shift->clock_out_longitude }}
+                                    {{ __('GPS:') }} {{ $shift->clock_out_latitude }}, {{ $shift->clock_out_longitude }}
                                 </p>
                             @endif
                         </div>
@@ -119,7 +119,7 @@
 
                 @if($shift->clients->count())
                     <div class="mt-6">
-                        <p class="mb-2 text-xs uppercase tracking-[0.3em] text-cyan-300">Assigned Residents</p>
+                        <p class="mb-2 text-xs uppercase tracking-[0.3em] text-cyan-300">{{ __('Assigned Residents') }}</p>
                         <div class="flex flex-wrap gap-2">
                             @foreach($shift->clients as $client)
                                 <span class="rounded-full bg-cyan-500/10 px-3 py-1 text-xs font-bold text-cyan-100">
@@ -132,7 +132,7 @@
 
                 @if(!empty($shift->duties))
                     <div class="mt-6">
-                        <p class="mb-2 text-xs uppercase tracking-[0.3em] text-emerald-300">Shift Duties</p>
+                        <p class="mb-2 text-xs uppercase tracking-[0.3em] text-emerald-300">{{ __('Shift Duties') }}</p>
                         <div class="flex flex-wrap gap-2">
                             @foreach($shift->duties as $duty)
                                 <span class="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-100">
@@ -158,7 +158,7 @@
             </div>
         @empty
             <div class="rounded-3xl border border-dashed border-emerald-700 p-12 text-center">
-                <p class="text-2xl font-bold text-emerald-200">No shifts assigned yet.</p>
+                <p class="text-2xl font-bold text-emerald-200">{{ __('No shifts assigned yet.') }}</p>
             </div>
         @endforelse
     </div>

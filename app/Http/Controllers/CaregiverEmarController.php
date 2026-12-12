@@ -69,6 +69,6 @@ class CaregiverEmarController extends Controller
             ]
         );
 
-        return back()->with('success', 'Medication administration recorded.');
+        return back()->with('success', __('Medication administration recorded.'));
     }
 }

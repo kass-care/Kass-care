@@ -169,7 +169,8 @@ class KassNav
                 $base = preg_replace('/\.(index|dashboard)$/', '', $name);
                 $active = $current === $name || ($base !== $name && str_starts_with($current, $base . '.'));
 
-                $groups[$group][] = compact('label', 'icon', 'url', 'name', 'active');
+                $label = __($label);
+                $groups[__($group)][] = compact('label', 'icon', 'url', 'name', 'active');
             }
         }
 

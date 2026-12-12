@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Today')
+@section('title', __('Today'))
 
 @section('content')
 @php
@@ -40,38 +40,39 @@
 <div class="kc-page">
 
     <div class="kc-greeting">
-        <h1>{{ $greeting }}, {{ $firstName }}</h1>
-        <p>{{ now(config('app.local_timezone'))->format('l, F j') }}</p>
+        <h1>{{ __($greeting) }}, {{ $firstName }}</h1>
+        <p>{{ now(config('app.local_timezone'))->locale(app()->getLocale())->translatedFormat('l, F j') }}</p>
+        <div style="margin-top:8px">@include('partials.language-picker')</div>
     </div>
 
     {{-- The one thing to do right now --}}
     @if ($activeVisit)
-        <section class="kc-focus kc-focus--live" aria-label="Visit in progress">
-            <p class="kc-focus-label">You are with</p>
+        <section class="kc-focus kc-focus--live" aria-label="{{ __('Visit in progress') }}">
+            <p class="kc-focus-label">{{ __('You are with') }}</p>
             <h2>{{ $clientName($activeVisit->client ?? null) }}</h2>
             <p class="kc-focus-meta">
-                Checked in {{ $time($activeVisit->check_in_time ?? null) ?? 'earlier' }}
+                {{ __('Checked in') }} {{ $time($activeVisit->check_in_time ?? null) ?? 'earlier' }}
             </p>
             <div class="kc-focus-actions">
                 <a href="{{ route('caregiver.care-logs.create', ['visit_id' => $activeVisit->id]) }}" class="kc-btn kc-btn--light">
-                    <x-kc-icon name="clipboard" /> Write care log
+                    <x-kc-icon name="clipboard" /> {{ __('Write care log') }}
                 </a>
                 @if(!empty($activeVisit->client_id))
                 <a href="{{ route('caregiver.care-tasks.show', ['client' => $activeVisit->client_id, 'visit_id' => $activeVisit->id]) }}" class="kc-btn kc-btn--light">
-                    <x-kc-icon name="check-square" /> Care checklist
+                    <x-kc-icon name="check-square" /> {{ __('Care checklist') }}
                 </a>
                 <a href="{{ route('caregiver.care-plans.show', $activeVisit->client_id) }}" class="kc-btn kc-btn--light">
-                    <x-kc-icon name="file-text" /> Care plan
+                    <x-kc-icon name="file-text" /> {{ __('Care plan') }}
                 </a>
                 @endif
                 <a href="{{ route('caregiver.checkout', $activeVisit->id) }}" class="kc-btn kc-btn--danger">
-                    <x-kc-icon name="logout" /> Check out
+                    <x-kc-icon name="logout" /> {{ __('Check out') }}
                 </a>
             </div>
         </section>
     @elseif ($nextVisit)
-        <section class="kc-focus" aria-label="Next visit">
-            <p class="kc-focus-label">Next visit{{ $time($nextVisit->start_time ?? null) ? ' at ' . $time($nextVisit->start_time) : '' }}</p>
+        <section class="kc-focus" aria-label="{{ __('Next visit') }}">
+            <p class="kc-focus-label">{{ __('Next visit') }}{{ $time($nextVisit->start_time ?? null) ? ' at ' . $time($nextVisit->start_time) : '' }}</p>
             <h2>{{ $clientName($nextVisit->client ?? null) }}</h2>
             @php
                 $nc = $nextVisit->client ?? null;
@@ -79,26 +80,26 @@
             @endphp
             <p class="kc-focus-meta">
                 @if(!empty($nextVisit->scheduled_start)){{ \Illuminate\Support\Carbon::parse($nextVisit->scheduled_start)->format('g:i A') }} · @endif
-                @if($naddr){{ $naddr }} · <a href="https://www.google.com/maps/dir/?api=1&destination={{ urlencode($naddr) }}" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline">Directions</a>@else Check in when you arrive at the client's home.@endif
+                @if($naddr){{ $naddr }} · <a href="https://www.google.com/maps/dir/?api=1&destination={{ urlencode($naddr) }}" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline">{{ __('Directions') }}</a>@else {{ __('Check in when you arrive at the client\'s home.') }}@endif
             </p>
-            @if(!empty($nc?->home_notes))<p class="kc-focus-meta">Note: {{ $nc->home_notes }}</p>@endif
+            @if(!empty($nc?->home_notes))<p class="kc-focus-meta">{{ __('Note:') }} {{ $nc->home_notes }}</p>@endif
             <div class="kc-focus-actions">
                 <a href="{{ route('caregiver.checkin', $nextVisit->id) }}" class="kc-btn kc-btn--primary" style="background:#fff;color:var(--kc-ink)">
-                    <x-kc-icon name="login" /> Check in
+                    <x-kc-icon name="login" /> {{ __('Check in') }}
                 </a>
                 <a href="{{ route('caregiver.visits') }}" class="kc-btn kc-btn--ghost" style="color:#fff;border-color:rgba(255,255,255,.25)">
-                    All visits
+                    {{ __('All visits') }}
                 </a>
             </div>
         </section>
     @else
-        <section class="kc-focus" aria-label="Your day">
+        <section class="kc-focus" aria-label="{{ __('Your day') }}">
             <p class="kc-focus-label">{{ $sortedToday->count() ? 'All done for today' : 'Nothing scheduled' }}</p>
             <h2>{{ $sortedToday->count() ? 'Great work today.' : 'No visits today.' }}</h2>
-            <p class="kc-focus-meta">New visits from your facility will show up here.</p>
+            <p class="kc-focus-meta">{{ __('New visits from your facility will show up here.') }}</p>
             <div class="kc-focus-actions">
                 <a href="{{ route('caregiver.visits') }}" class="kc-btn kc-btn--light">
-                    <x-kc-icon name="calendar" /> See all visits
+                    <x-kc-icon name="calendar" /> {{ __('See all visits') }}
                 </a>
             </div>
         </section>
@@ -107,26 +108,26 @@
     {{-- Shortcuts to the caregiver tools --}}
     <div class="kc-tiles" style="margin-bottom:16px">
         @if(Route::has('caregiver.care-tasks.index'))
-            <a class="kc-tile" href="{{ route('caregiver.care-tasks.index') }}"><x-kc-icon name="check-square" style="width:26px;height:26px;color:var(--kc-teal)" /><span style="display:block;margin-top:6px;font-weight:700;color:var(--kc-ink)">Care checklist</span></a>
+            <a class="kc-tile" href="{{ route('caregiver.care-tasks.index') }}"><x-kc-icon name="check-square" style="width:26px;height:26px;color:var(--kc-teal)" /><span style="display:block;margin-top:6px;font-weight:700;color:var(--kc-ink)">{{ __('Care checklist') }}</span></a>
         @endif
         @if(Route::has('caregiver.shifts.index'))
-            <a class="kc-tile" href="{{ route('caregiver.shifts.index') }}"><x-kc-icon name="clock" style="width:26px;height:26px;color:var(--kc-teal)" /><span style="display:block;margin-top:6px;font-weight:700;color:var(--kc-ink)">My shifts</span></a>
+            <a class="kc-tile" href="{{ route('caregiver.shifts.index') }}"><x-kc-icon name="clock" style="width:26px;height:26px;color:var(--kc-teal)" /><span style="display:block;margin-top:6px;font-weight:700;color:var(--kc-ink)">{{ __('My shifts') }}</span></a>
         @endif
         @if(Route::has('caregiver.emar.index'))
-            <a class="kc-tile" href="{{ route('caregiver.emar.index') }}"><x-kc-icon name="pill" style="width:26px;height:26px;color:var(--kc-teal)" /><span style="display:block;margin-top:6px;font-weight:700;color:var(--kc-ink)">Medications</span></a>
+            <a class="kc-tile" href="{{ route('caregiver.emar.index') }}"><x-kc-icon name="pill" style="width:26px;height:26px;color:var(--kc-teal)" /><span style="display:block;margin-top:6px;font-weight:700;color:var(--kc-ink)">{{ __('Medications') }}</span></a>
         @endif
         @if(Route::has('caregiver.care-logs.index'))
-            <a class="kc-tile" href="{{ route('caregiver.care-logs.index') }}"><x-kc-icon name="clipboard" style="width:26px;height:26px;color:var(--kc-teal)" /><span style="display:block;margin-top:6px;font-weight:700;color:var(--kc-ink)">Care logs</span></a>
+            <a class="kc-tile" href="{{ route('caregiver.care-logs.index') }}"><x-kc-icon name="clipboard" style="width:26px;height:26px;color:var(--kc-teal)" /><span style="display:block;margin-top:6px;font-weight:700;color:var(--kc-ink)">{{ __('Care logs') }}</span></a>
         @endif
         @if(Route::has('caregiver.incidents.index'))
-            <a class="kc-tile kc-tile--bad" href="{{ route('caregiver.incidents.index') }}"><x-kc-icon name="alert" style="width:26px;height:26px;color:#9a2c1b" /><span style="display:block;margin-top:6px;font-weight:700;color:#9a2c1b">Report an incident</span></a>
+            <a class="kc-tile kc-tile--bad" href="{{ route('caregiver.incidents.index') }}"><x-kc-icon name="alert" style="width:26px;height:26px;color:#9a2c1b" /><span style="display:block;margin-top:6px;font-weight:700;color:#9a2c1b">{{ __('Report an incident') }}</span></a>
         @endif
     </div>
 
     <ul class="kc-stats">
-        <li><strong>{{ $sortedToday->count() }}</strong> visits today</li>
-        <li><strong>{{ max($leftToday, 0) }}</strong> still to go</li>
-        <li><strong>{{ $completedVisitsCount }}</strong> completed in total</li>
+        <li><strong>{{ $sortedToday->count() }}</strong> {{ __('visits today') }}</li>
+        <li><strong>{{ max($leftToday, 0) }}</strong> {{ __('still to go') }}</li>
+        <li><strong>{{ $completedVisitsCount }}</strong> {{ __('completed in total') }}</li>
     </ul>
 
     <div class="kc-grid kc-grid--2-1">
@@ -134,14 +135,14 @@
         {{-- Today's schedule, in time order --}}
         <section class="kc-card">
             <div class="kc-card-head">
-                <h2>Today's schedule</h2>
-                <a href="{{ route('caregiver.visits') }}">All visits</a>
+                <h2>{{ __('Today\'s schedule') }}</h2>
+                <a href="{{ route('caregiver.visits') }}">{{ __('All visits') }}</a>
             </div>
 
             @if ($sortedToday->isEmpty())
                 <div class="kc-empty">
-                    <strong>No visits scheduled today</strong>
-                    Enjoy the rest. Check back later for new assignments.
+                    <strong>{{ __('No visits scheduled today') }}</strong>
+                    {{ __('Enjoy the rest. Check back later for new assignments.') }}
                 </div>
             @else
                 <ol class="kc-timeline">
@@ -150,7 +151,7 @@
                         <li>
                             <div class="kc-time">
                                 {{ $time($visit->start_time ?? null) ?? 'Any time' }}
-                                @if($time($visit->end_time ?? null))<small>to {{ $time($visit->end_time) }}</small>@endif
+                                @if($time($visit->end_time ?? null))<small>{{ __('to') }} {{ $time($visit->end_time) }}</small>@endif
                             </div>
                             <div>
                                 <p class="kc-visit-name">{{ $clientName($visit->client ?? null) }}</p>
@@ -158,13 +159,13 @@
 
                                 <div class="kc-visit-actions">
                                     @if ($key === 'scheduled')
-                                        <a href="{{ route('caregiver.checkin', $visit->id) }}" class="kc-btn kc-btn--primary kc-btn--sm">Check in</a>
+                                        <a href="{{ route('caregiver.checkin', $visit->id) }}" class="kc-btn kc-btn--primary kc-btn--sm">{{ __('Check in') }}</a>
                                     @elseif ($key === 'in_progress')
-                                        <a href="{{ route('caregiver.care-logs.create', ['visit_id' => $visit->id]) }}" class="kc-btn kc-btn--ghost kc-btn--sm">Care log</a>
-                                        <a href="{{ route('caregiver.checkout', $visit->id) }}" class="kc-btn kc-btn--danger kc-btn--sm">Check out</a>
+                                        <a href="{{ route('caregiver.care-logs.create', ['visit_id' => $visit->id]) }}" class="kc-btn kc-btn--ghost kc-btn--sm">{{ __('Care log') }}</a>
+                                        <a href="{{ route('caregiver.checkout', $visit->id) }}" class="kc-btn kc-btn--danger kc-btn--sm">{{ __('Check out') }}</a>
                                     @endif
                                     @if (in_array($key, ['scheduled', 'in_progress']) && Route::has('caregiver.visits.report-issue'))
-                                        <a href="{{ route('caregiver.visits.report-issue', $visit->id) }}" class="kc-btn kc-btn--ghost kc-btn--sm">Report a problem</a>
+                                        <a href="{{ route('caregiver.visits.report-issue', $visit->id) }}" class="kc-btn kc-btn--ghost kc-btn--sm">{{ __('Report a problem') }}</a>
                                     @endif
                                 </div>
                             </div>
@@ -177,9 +178,9 @@
         <div class="kc-grid">
             {{-- Clients --}}
             <section class="kc-card">
-                <div class="kc-card-head"><h2>My clients</h2></div>
+                <div class="kc-card-head"><h2>{{ __('My clients') }}</h2></div>
                 @if ($assignedClients->isEmpty())
-                    <div class="kc-empty">Clients appear here after your first visit.</div>
+                    <div class="kc-empty">{{ __('Clients appear here after your first visit.') }}</div>
                 @else
                     <ul class="kc-list">
                         @foreach ($assignedClients->take(8) as $client)
@@ -198,9 +199,9 @@
                                         @endif
                                     </p>
                                     <p class="kc-list-sub">
-                                        Last visit
+                                        {{ __('Last visit') }}
                                         {{ !empty($client->latest_visit_date) ? Carbon::parse($client->latest_visit_date)->format('M j') : 'not yet' }}
-                                        @if(!empty($client->id)) · <a href="{{ route('caregiver.care-plans.show', $client->id) }}">Care plan</a>@endif
+                                        @if(!empty($client->id)) · <a href="{{ route('caregiver.care-plans.show', $client->id) }}">{{ __('Care plan') }}</a>@endif
                                     </p>
                                 </div>
                                 <span class="kc-pill kc-pill--{{ $statusKey($client->latest_status ?? '') }}">{{ $statusText($client->latest_status ?? 'n/a') }}</span>
@@ -213,11 +214,11 @@
             {{-- Recent activity --}}
             <section class="kc-card">
                 <div class="kc-card-head">
-                    <h2>Recent visits</h2>
-                    <a href="{{ route('caregiver.care-logs.index') }}">Care logs</a>
+                    <h2>{{ __('Recent visits') }}</h2>
+                    <a href="{{ route('caregiver.care-logs.index') }}">{{ __('Care logs') }}</a>
                 </div>
                 @if ($visits->isEmpty())
-                    <div class="kc-empty">Your visit history will show here.</div>
+                    <div class="kc-empty">{{ __('Your visit history will show here.') }}</div>
                 @else
                     <ul class="kc-list">
                         @foreach ($visits->take(5) as $visit)

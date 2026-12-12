@@ -4,13 +4,13 @@
 <div class="max-w-7xl mx-auto py-10 px-4">
     <div class="flex items-center justify-between mb-6">
         <div>
-            <h1 class="text-3xl font-bold text-slate-900">Care Logs</h1>
-            <p class="text-slate-600 mt-1">Only logs linked to your assigned visits.</p>
+            <h1 class="text-3xl font-bold text-slate-900">{{ __('Care Logs') }}</h1>
+            <p class="text-slate-600 mt-1">{{ __('Only logs linked to your assigned visits.') }}</p>
         </div>
 
         <a href="{{ route('provider.care-logs.create') }}"
            class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-3 rounded-lg font-semibold">
-            + New Care Log
+            {{ __('+ New Care Log') }}
         </a>
     </div>
 
@@ -24,12 +24,12 @@
         <table class="min-w-full">
             <thead class="bg-slate-50">
                 <tr>
-                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Log ID</th>
-                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Visit</th>
-                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Client</th>
-                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Caregiver</th>
-                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Created</th>
-                    <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">Action</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">{{ __('Log ID') }}</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">{{ __('Visit') }}</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">{{ __('Client') }}</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">{{ __('Caregiver') }}</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">{{ __('Created') }}</th>
+                    <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">{{ __('Action') }}</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -58,7 +58,7 @@
 @endphp
 
 <a href="{{ $viewRoute }}" class="text-indigo-600 font-semibold hover:text-indigo-800">
-    View Log
+    {{ __('View Log') }}
 </a>
                             </a>
                         </td>
@@ -66,7 +66,7 @@
                 @empty
                     <tr>
                         <td colspan="6" class="px-6 py-10 text-center text-slate-500">
-                            No care logs found for this caregiver yet.
+                            {{ __('No care logs found for this caregiver yet.') }}
                         </td>
                     </tr>
                 @endforelse

@@ -43,26 +43,26 @@
 </head>
 
 <body class="kc-body">
-<a href="#main" class="kc-skip">Skip to content</a>
+<a href="#main" class="kc-skip">{{ __('Skip to content') }}</a>
 
 <div class="kc-shell">
 
     @auth
     {{-- ===== Sidebar (always visible on computers, slides in on phones) ===== --}}
-    <aside class="kc-sidebar" id="kc-sidebar" aria-label="Main menu">
+    <aside class="kc-sidebar" id="kc-sidebar" aria-label="{{ __('Main menu') }}">
         <a href="{{ $homeUrl }}" class="kc-brand">
             <span class="kc-brand-mark"><x-kc-icon name="pulse" style="color:#fff" /></span>
-            <span class="kc-brand-name">KASS<span>Care</span></span>
+            <span class="kc-brand-name">{{ __('KASS') }}<span>{{ __('Care') }}</span></span>
         </a>
 
         @if(session('facility_name'))
             <div class="kc-context">
-                Working in
+                {{ __('Working in') }}
                 <strong>{{ session('facility_name') }}</strong>
                 @if(Route::has('clear.facility') && $role === 'super_admin')
                     <form method="POST" action="{{ route('clear.facility') }}">
                         @csrf
-                        <button type="submit">Switch facility</button>
+                        <button type="submit">{{ __('Switch facility') }}</button>
                     </form>
                 @endif
             </div>
@@ -83,7 +83,7 @@
         </nav>
 
         <div class="kc-user">
-            <a href="{{ Route::has('profile.edit') ? route('profile.edit') : '#' }}" class="kc-avatar" title="Your profile" style="text-decoration:none">{{ $initials ?: 'K' }}</a>
+            <a href="{{ Route::has('profile.edit') ? route('profile.edit') : '#' }}" class="kc-avatar" title="{{ __('Your profile') }}" style="text-decoration:none">{{ $initials ?: 'K' }}</a>
             <div class="kc-user-meta">
                 <div class="kc-user-name">{{ $user->name ?? 'User' }}</div>
                 <div class="kc-user-role">{{ \App\Support\KassNav::roleLabel($role) }}</div>
@@ -91,7 +91,7 @@
         </div>
         <form method="POST" action="{{ route('logout') }}" class="kc-signout">
             @csrf
-            <button type="submit"><x-kc-icon name="logout" /> Sign out</button>
+            <button type="submit"><x-kc-icon name="logout" /> {{ __('Sign out') }}</button>
         </form>
     </aside>
     @endauth
@@ -100,13 +100,13 @@
         {{-- ===== Top bar ===== --}}
         <header class="kc-topbar">
             @auth
-                <button type="button" class="kc-icon-btn kc-menu-btn" data-kc-open aria-controls="kc-sidebar" aria-expanded="false" aria-label="Open menu">
+                <button type="button" class="kc-icon-btn kc-menu-btn" data-kc-open aria-controls="kc-sidebar" aria-expanded="false" aria-label="{{ __('Open menu') }}">
                     <x-kc-icon name="menu" />
                 </button>
             @else
                 <a href="{{ url('/') }}" class="kc-brand" style="padding:0;color:var(--kc-ink)">
                     <span class="kc-brand-mark"><x-kc-icon name="pulse" style="color:#fff" /></span>
-                    <span class="kc-brand-name">KASS<span style="color:var(--kc-teal)">Care</span></span>
+                    <span class="kc-brand-name">{{ __('KASS') }}<span style="color:var(--kc-teal)">{{ __('Care') }}</span></span>
                 </a>
             @endauth
 
@@ -121,20 +121,20 @@
                 @endif
                 <form method="POST" action="{{ route('logout') }}" class="kc-topbar-signout">
                     @csrf
-                    <button type="submit" class="kc-btn kc-btn--ghost kc-btn--sm"><x-kc-icon name="logout" /> Sign out</button>
+                    <button type="submit" class="kc-btn kc-btn--ghost kc-btn--sm"><x-kc-icon name="logout" /> {{ __('Sign out') }}</button>
                 </form>
             @else
-                <a href="{{ route('login') }}" class="kc-btn kc-btn--primary kc-btn--sm">Sign in</a>
+                <a href="{{ route('login') }}" class="kc-btn kc-btn--primary kc-btn--sm">{{ __('Sign in') }}</a>
             @endauth
         </header>
 
         <main id="main" class="kc-main">
             @auth
-            <div class="kc-install" id="kc-install" role="region" aria-label="Install app">
+            <div class="kc-install" id="kc-install" role="region" aria-label="{{ __('Install app') }}">
                 <img src="/icons/kasscare-192.png" width="40" height="40" alt="" style="border-radius:10px">
-                <p id="kc-install-text">Add KASSCare to your home screen for one-tap access.</p>
-                <button type="button" class="kc-btn kc-btn--primary kc-btn--sm" id="kc-install-btn">Install</button>
-                <button type="button" class="kc-icon-btn" id="kc-install-close" aria-label="Not now"><x-kc-icon name="x" /></button>
+                <p id="kc-install-text">{{ __('Add KASSCare to your home screen for one-tap access.') }}</p>
+                <button type="button" class="kc-btn kc-btn--primary kc-btn--sm" id="kc-install-btn">{{ __('Install') }}</button>
+                <button type="button" class="kc-icon-btn" id="kc-install-close" aria-label="{{ __('Not now') }}"><x-kc-icon name="x" /></button>
             </div>
             @endauth
             @if(session('success'))
@@ -153,9 +153,9 @@
             {{ $slot ?? '' }}
 
             <footer class="kc-footer">
-                <span>&copy; {{ date('Y') }} KASS MTV USA LLC</span>
+                <span>{{ __('©') }} {{ date('Y') }} {{ __('KASS MTV USA LLC') }}</span>
                 <span>
-                    @if(Route::has('terms'))<a href="{{ route('terms') }}">Terms</a>@endif
+                    @if(Route::has('terms'))<a href="{{ route('terms') }}">{{ __('Terms') }}</a>@endif
                 </span>
             </footer>
         </main>
@@ -164,16 +164,16 @@
     @auth
     {{-- ===== Phone bottom bar ===== --}}
     @if(count($tabs))
-        <nav class="kc-tabbar" aria-label="Quick menu">
+        <nav class="kc-tabbar" aria-label="{{ __('Quick menu') }}">
             @foreach($tabs as $tab)
                 <a href="{{ $tab['url'] }}" @if($tab['active']) aria-current="page" @endif>
                     <x-kc-icon :name="$tab['icon']" />
                     <span>{{ $tab['label'] }}</span>
                 </a>
             @endforeach
-            <button type="button" data-kc-open aria-controls="kc-sidebar" aria-label="Open full menu">
+            <button type="button" data-kc-open aria-controls="kc-sidebar" aria-label="{{ __('Open full menu') }}">
                 <x-kc-icon name="more" />
-                <span>More</span>
+                <span>{{ __('More') }}</span>
             </button>
         </nav>
     @endif

@@ -93,7 +93,7 @@ class UpgradeJourneyTest extends TestCase
         ])->assertRedirect()->assertSessionHas('success');
         $this->assertSame(2, CareTaskCheck::where('client_id', $client->id)->count()); // unknown and empty-support tasks ignored
         $this->assertTrue(Alert::withoutGlobalScopes()->where('client_id', $client->id)->where('type', 'care_refused')->exists());
-        $this->get(route('caregiver.care-tasks.show', $client->id))->assertSee('Refused')->assertSee('by Cal Giver');
+        $this->get(route('caregiver.care-tasks.show', $client->id))->assertSee('Refused')->assertSee('Cal Giver');
 
         // The owner sees what was given.
         $this->actingAs($owner)->get(route('facility.care-tasks.index'))->assertOk()

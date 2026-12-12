@@ -9,15 +9,15 @@
             <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                 <div>
                     <p class="text-xs uppercase tracking-[0.35em] text-emerald-300 font-black">
-                        KASSCARE eMAR
+                        {{ __('KASSCARE eMAR') }}
                     </p>
 
                     <h1 class="mt-3 text-4xl font-black tracking-tight text-white">
-                        Medication Administration Record
+                        {{ __('Medication Administration Record') }}
                     </h1>
 
                     <p class="mt-3 max-w-3xl text-base font-semibold text-slate-200">
-                        Digital medication pass workflow for caregivers — real-time signing, timestamps, refusal tracking, and audit-ready documentation.
+                        {{ __('Digital medication pass workflow for caregivers — real-time signing, timestamps, refusal tracking, and audit-ready documentation.') }}
                     </p>
 
                     <div class="mt-5 flex flex-wrap gap-3">
@@ -33,7 +33,7 @@
 
                 <a href="{{ route('caregiver.dashboard') }}"
                    class="inline-flex items-center justify-center rounded-2xl bg-white px-5 py-3 text-sm font-black text-slate-950 shadow-lg hover:bg-emerald-50">
-                    ← Back to Dashboard
+                    {{ __('← Back to Dashboard') }}
                 </a>
             </div>
         </div>
@@ -47,28 +47,28 @@
         {{-- LEGEND --}}
         <div class="mb-8 grid grid-cols-1 gap-4 md:grid-cols-5">
             <div class="rounded-2xl bg-white p-5 shadow border border-emerald-200">
-                <p class="text-xs font-black uppercase text-slate-500">Given</p>
-                <p class="mt-1 text-xl font-black text-emerald-700">✅ Signed</p>
+                <p class="text-xs font-black uppercase text-slate-500">{{ __('Given') }}</p>
+                <p class="mt-1 text-xl font-black text-emerald-700">{{ __('✅ Signed') }}</p>
             </div>
 
             <div class="rounded-2xl bg-white p-5 shadow border border-amber-200">
-                <p class="text-xs font-black uppercase text-slate-500">Refused</p>
-                <p class="mt-1 text-xl font-black text-amber-700">⚠ Refused</p>
+                <p class="text-xs font-black uppercase text-slate-500">{{ __('Refused') }}</p>
+                <p class="mt-1 text-xl font-black text-amber-700">{{ __('⚠ Refused') }}</p>
             </div>
 
             <div class="rounded-2xl bg-white p-5 shadow border border-orange-200">
-                <p class="text-xs font-black uppercase text-slate-500">Held</p>
-                <p class="mt-1 text-xl font-black text-orange-700">⏸ Held</p>
+                <p class="text-xs font-black uppercase text-slate-500">{{ __('Held') }}</p>
+                <p class="mt-1 text-xl font-black text-orange-700">{{ __('⏸ Held') }}</p>
             </div>
 
             <div class="rounded-2xl bg-white p-5 shadow border border-red-200">
-                <p class="text-xs font-black uppercase text-slate-500">Missed</p>
-                <p class="mt-1 text-xl font-black text-red-700">🚫 Missed</p>
+                <p class="text-xs font-black uppercase text-slate-500">{{ __('Missed') }}</p>
+                <p class="mt-1 text-xl font-black text-red-700">{{ __('🚫 Missed') }}</p>
             </div>
 
             <div class="rounded-2xl bg-white p-5 shadow border border-slate-200">
-                <p class="text-xs font-black uppercase text-slate-500">Pending</p>
-                <p class="mt-1 text-xl font-black text-slate-700">⏳ Pending</p>
+                <p class="text-xs font-black uppercase text-slate-500">{{ __('Pending') }}</p>
+                <p class="mt-1 text-xl font-black text-slate-700">{{ __('⏳ Pending') }}</p>
             </div>
         </div>
 
@@ -84,7 +84,7 @@
                             <img src="{{ $client->photo_url }}" alt="Photo of {{ $client->name ?? 'patient' }}" style="width:72px;height:72px;border-radius:16px;object-fit:cover;border:3px solid rgba(255,255,255,.25);flex:none">
                             <div>
                                 <p class="text-xs font-black uppercase tracking-[0.25em] text-emerald-300">
-                                    Patient Medication Pass
+                                    {{ __('Patient Medication Pass') }}
                                 </p>
 
                                 <h2 class="mt-2 text-2xl font-black text-white">
@@ -92,21 +92,21 @@
                                 </h2>
 
                                 <p class="mt-1 text-sm font-semibold text-slate-300">
-                                    Room: {{ $client->room ?? 'N/A' }}
+                                    {{ __('Room:') }} {{ $client->room ?? 'N/A' }}
                                     @if(!empty($client->date_of_birth))
-                                        · DOB: {{ \Carbon\Carbon::parse($client->date_of_birth)->format('m/d/Y') }}
+                                        {{ __('· DOB:') }} {{ \Carbon\Carbon::parse($client->date_of_birth)->format('m/d/Y') }}
                                     @endif
                                 </p>
                                 @if(!empty($client->allergies) && !in_array(strtolower(trim($client->allergies)), ['none','nka','nkda','no known allergies','n/a','na'], true))
                                     <p style="margin-top:6px;display:inline-block;background:#fbe6e2;color:#9a2c1b;font-weight:700;font-size:14px;padding:4px 10px;border-radius:8px">
-                                        ⚠ Allergies: {{ \Illuminate\Support\Str::limit($client->allergies, 80) }}
+                                        {{ __('⚠ Allergies:') }} {{ \Illuminate\Support\Str::limit($client->allergies, 80) }}
                                     </p>
                                 @endif
                             </div>
                             </div>
 
                             <div class="rounded-2xl bg-emerald-600 px-5 py-3 text-center shadow">
-                                <p class="text-xs font-black uppercase text-emerald-100">Active Meds</p>
+                                <p class="text-xs font-black uppercase text-emerald-100">{{ __('Active Meds') }}</p>
                                 <p class="text-3xl font-black text-white">{{ $client->medications->count() }}</p>
                             </div>
                         </div>
@@ -148,7 +148,7 @@
 
                                     @if($medication->is_prn)
                                         <span class="rounded-full bg-amber-200 px-4 py-2 text-xs font-black text-amber-900">
-                                            PRN / AS NEEDED
+                                            {{ __('PRN / AS NEEDED') }}
                                         </span>
                                     @endif
                                 </div>
@@ -186,25 +186,25 @@
                                                     </span>
                                                 @else
                                                     <span class="rounded-full bg-slate-200 px-3 py-1 text-xs font-black text-slate-700">
-                                                        PENDING
+                                                        {{ __('PENDING') }}
                                                     </span>
                                                 @endif
                                             </div>
 
                                             @if($record)
                                                 <div class="mt-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-3 text-xs font-bold text-emerald-900">
-                                                    <div>⏰ Exact Administration Time: {{ optional($record->administered_at)->format('g:i A') }}</div>
+                                                    <div>{{ __('⏰ Exact Administration Time:') }} {{ optional($record->administered_at)->format('g:i A') }}</div>
 
                                                     @if($record->caregiver)
-                                                        <div class="mt-1">👤 Administered By: {{ $record->caregiver->name }}</div>
+                                                        <div class="mt-1">{{ __('👤 Administered By:') }} {{ $record->caregiver->name }}</div>
                                                     @endif
 
-                                                    <div class="mt-1">📅 Date: {{ optional($record->scheduled_date)->format('M d, Y') ?? now()->format('M d, Y') }}</div>
+                                                    <div class="mt-1">{{ __('📅 Date:') }} {{ optional($record->scheduled_date)->format('M d, Y') ?? now()->format('M d, Y') }}</div>
                                                 </div>
 
                                                 @if($record->notes)
                                                     <p class="mt-2 text-xs font-semibold text-slate-600">
-                                                        Note: {{ $record->notes }}
+                                                        {{ __('Note:') }} {{ $record->notes }}
                                                     </p>
                                                 @endif
                                             @endif
@@ -217,21 +217,21 @@
                                                 <select name="status"
                                                         required
                                                         class="w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm font-black text-slate-800 focus:border-emerald-500 focus:ring-emerald-500">
-                                                    <option value="given">✅ Given</option>
-                                                    <option value="refused">⚠ Refused</option>
-                                                    <option value="held">⏸ Held</option>
-                                                    <option value="missed">🚫 Missed</option>
-                                                    <option value="side_effects">🤢 Side Effects</option>
+                                                    <option value="given">{{ __('✅ Given') }}</option>
+                                                    <option value="refused">{{ __('⚠ Refused') }}</option>
+                                                    <option value="held">{{ __('⏸ Held') }}</option>
+                                                    <option value="missed">{{ __('🚫 Missed') }}</option>
+                                                    <option value="side_effects">{{ __('🤢 Side Effects') }}</option>
                                                 </select>
 
                                                 <textarea
                                                     name="notes"
                                                     rows="2"
                                                     class="w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 focus:border-emerald-500 focus:ring-emerald-500"
-                                                    placeholder="Optional medication note"></textarea>
+                                                    placeholder="{{ __('Optional medication note') }}"></textarea>
 
                                                 <button class="w-full rounded-2xl bg-emerald-700 px-5 py-3 text-base font-black text-white shadow-lg hover:bg-emerald-800">
-                                                    ✍️ Sign Medication
+                                                    {{ __('✍️ Sign Medication') }}
                                                 </button>
                                             </form>
                                         </div>
@@ -241,10 +241,10 @@
                         @empty
                             <div class="rounded-3xl border-2 border-dashed border-slate-300 bg-slate-50 p-8 text-center">
                                 <p class="text-lg font-black text-slate-800">
-                                    No active medications recorded for this client.
+                                    {{ __('No active medications recorded for this client.') }}
                                 </p>
                                 <p class="mt-2 text-sm font-semibold text-slate-500">
-                                    Once a provider adds active medications, they will appear here for caregiver signing.
+                                    {{ __('Once a provider adds active medications, they will appear here for caregiver signing.') }}
                                 </p>
                             </div>
                         @endforelse
@@ -252,8 +252,8 @@
                 </div>
             @empty
                 <div class="rounded-[2rem] bg-white p-10 text-center shadow-xl border border-slate-200">
-                    <p class="text-2xl font-black text-slate-800">No clients found for this facility.</p>
-                    <p class="mt-2 text-slate-500">Assign clients to this facility to begin eMAR medication tracking.</p>
+                    <p class="text-2xl font-black text-slate-800">{{ __('No clients found for this facility.') }}</p>
+                    <p class="mt-2 text-slate-500">{{ __('Assign clients to this facility to begin eMAR medication tracking.') }}</p>
                 </div>
             @endforelse
         </div>

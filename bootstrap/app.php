@@ -27,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Family members can only reach the family portal
         $middleware->web(append: [
+            \App\Http\Middleware\SetUserLanguage::class,
             \App\Http\Middleware\GuardFacilityContext::class,
             \App\Http\Middleware\KeepFamilyInPortal::class,
             // HIPAA protections (config/security.php)

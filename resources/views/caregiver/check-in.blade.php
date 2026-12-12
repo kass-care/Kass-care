@@ -5,15 +5,15 @@
     <div class="bg-white rounded-2xl shadow p-6 border border-indigo-100">
         <div class="flex items-center justify-between mb-6">
             <div>
-                <h1 class="text-2xl font-bold mb-2 text-gray-900">Caregiver Check-In</h1>
+                <h1 class="text-2xl font-bold mb-2 text-gray-900">{{ __('Caregiver Check-In') }}</h1>
                 <p class="text-gray-600">
-                    Client: <strong>{{ $visit->client->name ?? 'N/A' }}</strong>
+                    {{ __('Client:') }} <strong>{{ $visit->client->name ?? 'N/A' }}</strong>
                 </p>
             </div>
 
             <a href="{{ route('caregiver.dashboard') }}"
                class="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700">
-                Back
+                {{ __('Back') }}
             </a>
         </div>
 
@@ -21,7 +21,7 @@
             @csrf
 
             <div>
-                <label class="block font-medium mb-2 text-gray-700">Visit ID</label>
+                <label class="block font-medium mb-2 text-gray-700">{{ __('Visit ID') }}</label>
                 <input type="text"
                        value="{{ $visit->id }}"
                        readonly
@@ -29,7 +29,7 @@
             </div>
 
             <div>
-                <label class="block font-medium mb-2 text-gray-700">Check-In Time</label>
+                <label class="block font-medium mb-2 text-gray-700">{{ __('Check-In Time') }}</label>
                 <input type="datetime-local"
                        name="check_in_time"
                        value="{{ now()->format('Y-m-d\TH:i') }}"
@@ -39,11 +39,11 @@
             <div class="flex items-center gap-4 pt-2">
                  <button type="submit"
         class="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-semibold px-6 py-3 rounded-xl shadow-lg transition duration-200">
-    ✅ Save Check-In
+    {{ __('✅ Save Check-In') }}
 </button>
                 <a href="{{ route('caregiver.dashboard') }}"
                    class="text-gray-700 font-medium hover:underline">
-                    Cancel
+                    {{ __('Cancel') }}
                 </a>
             </div>
         </form>

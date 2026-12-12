@@ -8,6 +8,11 @@
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
             <div class="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
+                <div class="max-w-xl"><h2 class="text-lg font-medium text-gray-900">{{ __('Language') }}</h2>
+                    <p class="mt-1 text-sm text-gray-600" style="margin-bottom:10px">{{ __('Choose the language KassCare shows for you.') }}</p>
+                    @include('partials.language-picker')</div>
+            </div>
+            <div class="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
                 <div class="max-w-xl">
                     @include('profile.partials.update-profile-information-form')
                 </div>
