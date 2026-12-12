@@ -17,6 +17,16 @@
             </a>
         </div>
 
+        @php
+            $ckTasks = $visit->client ? \App\Support\CareTasks::tasksFor($visit->client) : collect();
+            $ckSum = \App\Support\CareTasks::summary($ckTasks, $visit->client ? \App\Support\CareTasks::latestFor($visit->client->id, \App\Support\CareTasks::today()) : collect());
+        @endphp
+        @if($ckSum['open'] > 0)
+            <div class="kc-flash kc-flash--err" role="status" style="margin-bottom:16px">
+                {{ $ckSum['open'] }} care {{ \Illuminate\Support\Str::plural('task', $ckSum['open']) }} not recorded yet today.
+                <a href="{{ route('caregiver.care-tasks.show', ['client' => $visit->client->id, 'visit_id' => $visit->id]) }}" style="font-weight:800;margin-left:6px">Open the checklist</a>
+            </div>
+        @endif
         <form method="POST" action="{{ route('caregiver.checkout.save', $visit->id) }}" class="space-y-5">
             @csrf
 

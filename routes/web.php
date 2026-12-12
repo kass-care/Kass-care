@@ -442,6 +442,27 @@ Route::post('/messages/{message}/reply', [ProviderMessageController::class, 'rep
         // ========================
         // NEGOTIATED CARE PLANS
         // ========================
+        // Private-pay invoices to families
+        Route::get('/invoices', [\App\Http\Controllers\Facility\InvoiceController::class, 'index'])->name('invoices.index');
+        Route::get('/invoices/new', [\App\Http\Controllers\Facility\InvoiceController::class, 'create'])->name('invoices.create');
+        Route::post('/invoices', [\App\Http\Controllers\Facility\InvoiceController::class, 'store'])->name('invoices.store');
+        Route::post('/invoices/copy-last-month', [\App\Http\Controllers\Facility\InvoiceController::class, 'copyLastMonth'])->name('invoices.copy');
+        Route::get('/invoices/online-payments', [\App\Http\Controllers\Facility\InvoiceController::class, 'payments'])->name('invoices.payments');
+        Route::get('/invoices/online-payments/connect', [\App\Http\Controllers\Facility\InvoiceController::class, 'connect'])->name('invoices.connect');
+        Route::get('/invoices/online-payments/stripe', [\App\Http\Controllers\Facility\InvoiceController::class, 'stripeDashboard'])->name('invoices.stripe');
+        Route::get('/invoices/{invoice}', [\App\Http\Controllers\Facility\InvoiceController::class, 'show'])->name('invoices.show')->whereNumber('invoice');
+        Route::get('/invoices/{invoice}/edit', [\App\Http\Controllers\Facility\InvoiceController::class, 'edit'])->name('invoices.edit')->whereNumber('invoice');
+        Route::put('/invoices/{invoice}', [\App\Http\Controllers\Facility\InvoiceController::class, 'update'])->name('invoices.update')->whereNumber('invoice');
+        Route::post('/invoices/{invoice}/send', [\App\Http\Controllers\Facility\InvoiceController::class, 'send'])->name('invoices.send')->whereNumber('invoice');
+        Route::post('/invoices/{invoice}/paid', [\App\Http\Controllers\Facility\InvoiceController::class, 'markPaid'])->name('invoices.paid')->whereNumber('invoice');
+        Route::post('/invoices/{invoice}/void', [\App\Http\Controllers\Facility\InvoiceController::class, 'void'])->name('invoices.void')->whereNumber('invoice');
+
+        // Missed-care alerts (late visits, unsigned meds)
+        Route::get('/care-alerts', [\App\Http\Controllers\Facility\CareAlertSettingsController::class, 'edit'])->name('care-alerts.edit');
+        Route::put('/care-alerts', [\App\Http\Controllers\Facility\CareAlertSettingsController::class, 'update'])->name('care-alerts.update');
+        Route::post('/care-alerts/test', [\App\Http\Controllers\Facility\CareAlertSettingsController::class, 'test'])->name('care-alerts.test');
+        // Care checklist report (what care was given each day)
+        Route::get('/care-given', [\App\Http\Controllers\Facility\CareTaskReportController::class, 'index'])->name('care-tasks.index');
         Route::get('/care-plans', [\App\Http\Controllers\Facility\CarePlanController::class, 'index'])->name('care-plans.index');
         Route::get('/care-plans/resident/{client}/new', [\App\Http\Controllers\Facility\CarePlanController::class, 'create'])->name('care-plans.create');
         Route::post('/care-plans/resident/{client}', [\App\Http\Controllers\Facility\CarePlanController::class, 'store'])->name('care-plans.store');
@@ -944,6 +965,11 @@ Route::middleware(['auth', 'role:caregiver'])
 
         Route::post('/emar/{medication}/administer', [CaregiverEmarController::class, 'administer'])
             ->name('emar.administer');
+
+        // Daily care checklist from each resident's care plan
+        Route::get('/care-tasks', [\App\Http\Controllers\Caregiver\CareTaskController::class, 'index'])->name('care-tasks.index');
+        Route::get('/care-tasks/{client}', [\App\Http\Controllers\Caregiver\CareTaskController::class, 'show'])->name('care-tasks.show');
+        Route::post('/care-tasks/{client}', [\App\Http\Controllers\Caregiver\CareTaskController::class, 'store'])->name('care-tasks.store');
     });
 /*
 |--------------------------------------------------------------------------
@@ -1037,6 +1063,12 @@ Route::middleware('auth')->group(function () {
 | Stripe webhook
 |--------------------------------------------------------------------------
 */
+
+// Family pays a home's invoice (no sign-in; the link holds a long random code)
+Route::get('/invoice/{token}', [\App\Http\Controllers\PublicInvoiceController::class, 'show'])->name('invoices.public')->middleware('throttle:60,1');
+Route::post('/invoice/{token}/pay', [\App\Http\Controllers\PublicInvoiceController::class, 'checkout'])->name('invoices.public.pay')->middleware('throttle:20,1');
+Route::get('/invoice/{token}/pdf', [\App\Http\Controllers\PublicInvoiceController::class, 'pdf'])->name('invoices.public.pdf')->middleware('throttle:30,1');
+Route::post('/stripe/connect-webhook', \App\Http\Controllers\StripeConnectWebhookController::class)->name('stripe.connect-webhook');
 
 Route::post('/stripe/webhook', [StripeWebhookController::class, 'handleWebhook'])
     ->name('cashier.webhook');

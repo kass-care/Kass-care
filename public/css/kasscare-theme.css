@@ -569,3 +569,19 @@ select.kc-input { appearance: auto; }
 .kc-census-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .kc-census-last { margin: 8px 0 0; font-size: 13px; color: var(--kc-muted); }
 .kc-pill--none { background: #eef2f1; color: var(--kc-muted); }
+
+/* Care checklist and invoices (Dec 2026) */
+.kc-choice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 460px; }
+.kc-choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.kc-choice label { display: inline-flex; align-items: center; gap: 6px; min-height: 46px; justify-content: center; text-align: center; padding: 6px 10px; border-radius: 14px; border: 1.5px solid var(--kc-line); background: #fff; color: var(--kc-ink); font-weight: 700; font-size: 15px; cursor: pointer; }
+.kc-choice input:focus-visible + label { outline: 3px solid var(--kc-teal); outline-offset: 2px; }
+.kc-choice input[value="done"]:checked + label { background: var(--kc-mint); border-color: var(--kc-teal); color: var(--kc-teal-deep); }
+.kc-choice input[value="refused"]:checked + label { background: var(--kc-coral-soft); border-color: #c4553e; color: #9a2c1b; }
+.kc-choice input[value="not_needed"]:checked + label { background: #eef2f1; border-color: #8a9a97; color: #44524f; }
+.kc-task { padding: 16px 20px; border-top: 1px solid var(--kc-line); }
+.kc-task:first-of-type { border-top: 0; }
+.kc-task-title { font-weight: 800; color: var(--kc-ink); font-size: 17px; }
+.kc-task-help { margin: 4px 0 10px; color: var(--kc-text); }
+.kc-bar { height: 8px; border-radius: 99px; background: #e7eceb; overflow: hidden; }
+.kc-bar span { display: block; height: 100%; background: var(--kc-teal); }
+.kc-money { font-variant-numeric: tabular-nums; }

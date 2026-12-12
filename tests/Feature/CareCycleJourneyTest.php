@@ -313,7 +313,7 @@ class CareCycleJourneyTest extends TestCase
         $this->actingAs($owner->fresh()); // in the app the account is reloaded on every page
         $this->get(route('facility.patients.index'))->assertOk()->assertDontSee($resA->name);
         $this->post(route('facility.patients.store'), ['name' => 'Third Home Resident'])->assertSessionHasNoErrors();
-        $this->assertSame((int) $third->id, (int) Client::withoutGlobalScopes()->where('name', 'Third Home Resident')->value('facility_id'));
+        $this->assertSame((int) $third->id, (int) Client::withoutGlobalScopes()->where('name', 'Third Home Resident')->latest('id')->value('facility_id'));
 
         // Switch back to the first home
         $this->post(route('select.facility', $first->id))->assertRedirect();

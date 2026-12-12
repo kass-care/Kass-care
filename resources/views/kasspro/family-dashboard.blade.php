@@ -120,6 +120,23 @@
                 @endif
             </section>
 
+            @if(($invoices ?? collect())->isNotEmpty())
+            <section class="kc-card">
+                <div class="kc-card-head"><h2>Bills</h2></div>
+                <ul class="kc-list">
+                    @foreach($invoices as $inv)
+                        <li>
+                            <div class="kc-list-main">
+                                <p class="kc-list-title">{{ $inv->number }} · {{ \App\Models\Invoice::money($inv->status === 'paid' ? $inv->total_cents : $inv->balanceCents()) }}</p>
+                                <p class="kc-list-sub">{{ $inv->status === 'paid' ? 'Paid — thank you' : ($inv->due_date ? 'Due ' . $inv->due_date->format('M j') : 'Open') }}</p>
+                            </div>
+                            <a class="kc-btn kc-btn--{{ $inv->status === 'paid' ? 'ghost' : 'primary' }} kc-btn--sm" href="{{ $inv->payUrl() }}">{{ $inv->status === 'paid' ? 'View' : 'View and pay' }}</a>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+            @endif
+
             <section class="kc-card">
                 <div class="kc-card-head"><h2>Coming up</h2></div>
                 @if($upcoming->isEmpty())

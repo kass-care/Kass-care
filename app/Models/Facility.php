@@ -40,6 +40,7 @@ class Facility extends Model
     'subscription_starts_at' => 'datetime',
     'subscription_ends_at' => 'datetime',
     'trial_ends_at' => 'datetime',
+    'stripe_connect_ready' => 'boolean',
     'accepted_terms_at' => 'datetime',
     'last_visit' => 'date',
     'next_visit' => 'date',
@@ -69,4 +70,15 @@ public function providers()
     return $this->belongsToMany(User::class, 'facility_provider', 'facility_id', 'provider_id')
         ->withTimestamps();
 }
+
+    /** The owner accounts of this home (its admins, plus owners of several homes). */
+    public function ownerUsers()
+    {
+        $ids = User::where('role', 'admin')->where('facility_id', $this->id)->pluck('id');
+        if (\Illuminate\Support\Facades\Schema::hasTable('facility_owners')) {
+            $ids = $ids->merge(\Illuminate\Support\Facades\DB::table('facility_owners')->where('facility_id', $this->id)->pluck('user_id'));
+        }
+
+        return User::whereIn('id', $ids->unique())->whereNull('deactivated_at')->get();
+    }
 }

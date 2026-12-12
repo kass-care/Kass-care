@@ -38,6 +38,14 @@ return [
     'key' => env('STRIPE_KEY'),
     'secret' => env('STRIPE_SECRET'),
     'webhook' => env('STRIPE_WEBHOOK_SECRET'),
+    'connect_webhook' => env('STRIPE_CONNECT_WEBHOOK_SECRET'), // family payments to homes (Connect)
+],
+// Text messages for missed-care alerts. Leave empty to send email only.
+// The texts never include resident names or health details.
+'twilio' => [
+    'sid' => env('TWILIO_SID'),
+    'token' => env('TWILIO_TOKEN'),
+    'from' => env('TWILIO_FROM'),
 ],
 'resend' => [
     'key' => env('RESEND_KEY'),

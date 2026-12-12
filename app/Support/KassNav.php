@@ -32,6 +32,7 @@ class KassNav
             'caregiver' => [
                 'My day' => [
                     ['Today', 'home', ['caregiver.dashboard']],
+                    ['Care checklist', 'check-square', ['caregiver.care-tasks.index']],
                     ['Visits', 'calendar', ['caregiver.visits']],
                     ['Medications', 'pill', ['caregiver.emar.index']],
                     ['Care logs', 'clipboard', ['caregiver.care-logs.index']],
@@ -76,6 +77,7 @@ class KassNav
                     ['Census', 'grid', ['kc.census']],
                     ['Patients', 'users', ['facility.patients.index']],
                     ['Care plans', 'clipboard', ['facility.care-plans.index', 'facility.care-plans.show', 'facility.care-plans.create', 'facility.care-plans.edit']],
+                    ['Care given', 'check-square', ['facility.care-tasks.index']],
                     ['Caregivers', 'heart', ['facility.caregivers.index']],
                     ['Providers', 'stethoscope', ['providers.index']],
                     ['Staff credentials', 'shield', ['kc.credentials.index']],
@@ -88,6 +90,7 @@ class KassNav
                     ['Medication record (MAR)', 'pill', ['facility.mar.index']],
                     ['Caregiver activity', 'activity', ['facility.caregiver.activity', 'caregiver.activity']],
                     ['Provider rounds', 'repeat', ['facility-provider-cycles.index']],
+                    ['Missed-care alerts', 'bell', ['facility.care-alerts.edit']],
                     ['Home location (visit check)', 'building', ['facility.location.edit']],
                     ['Pharmacy', 'pill', ['pharmacy.index']],
                 ],
@@ -103,6 +106,7 @@ class KassNav
                     ['Alerts', 'bell', ['alerts.index']],
                 ],
                 'Business' => [
+                    ['Family invoices', 'receipt', ['facility.invoices.index']],
                     ['Revenue', 'chart', ['facility.revenue']],
                     ['Billing', 'receipt', ['billing.index']],
                 ],

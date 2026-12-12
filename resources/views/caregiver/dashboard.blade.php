@@ -57,6 +57,9 @@
                     <x-kc-icon name="clipboard" /> Write care log
                 </a>
                 @if(!empty($activeVisit->client_id))
+                <a href="{{ route('caregiver.care-tasks.show', ['client' => $activeVisit->client_id, 'visit_id' => $activeVisit->id]) }}" class="kc-btn kc-btn--light">
+                    <x-kc-icon name="check-square" /> Care checklist
+                </a>
                 <a href="{{ route('caregiver.care-plans.show', $activeVisit->client_id) }}" class="kc-btn kc-btn--light">
                     <x-kc-icon name="file-text" /> Care plan
                 </a>
@@ -103,6 +106,9 @@
 
     {{-- Shortcuts to the caregiver tools --}}
     <div class="kc-tiles" style="margin-bottom:16px">
+        @if(Route::has('caregiver.care-tasks.index'))
+            <a class="kc-tile" href="{{ route('caregiver.care-tasks.index') }}"><x-kc-icon name="check-square" style="width:26px;height:26px;color:var(--kc-teal)" /><span style="display:block;margin-top:6px;font-weight:700;color:var(--kc-ink)">Care checklist</span></a>
+        @endif
         @if(Route::has('caregiver.shifts.index'))
             <a class="kc-tile" href="{{ route('caregiver.shifts.index') }}"><x-kc-icon name="clock" style="width:26px;height:26px;color:var(--kc-teal)" /><span style="display:block;margin-top:6px;font-weight:700;color:var(--kc-ink)">My shifts</span></a>
         @endif

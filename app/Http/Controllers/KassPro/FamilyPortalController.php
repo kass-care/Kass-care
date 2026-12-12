@@ -54,6 +54,13 @@ class FamilyPortalController extends Controller
             ->get()
             ->groupBy('visit_id');
 
-        return view('kasspro.family-dashboard', compact('client', 'current', 'todayVisits', 'upcoming', 'recent', 'notes'));
+        // Bills from the home for this resident (sent to this family member's email).
+        $invoices = \App\Models\Invoice::where('client_id', $client->id)
+            ->where('facility_id', $user->facility_id)
+            ->whereIn('status', ['sent', 'paid'])
+            ->whereRaw('lower(bill_to_email) = ?', [strtolower((string) $user->email)])
+            ->orderByDesc('issue_date')->take(6)->get();
+
+        return view('kasspro.family-dashboard', compact('client', 'current', 'todayVisits', 'upcoming', 'recent', 'notes', 'invoices'));
     }
 }

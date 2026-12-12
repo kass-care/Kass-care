@@ -13,7 +13,7 @@
         </div>
         <form method="GET" style="display:flex;gap:8px;align-items:center">
             <a class="kc-btn kc-btn--ghost kc-btn--sm" href="?date={{ $day->copy()->subDay()->toDateString() }}">← Previous day</a>
-            <input type="date" name="date" class="kc-input" value="{{ $day->toDateString() }}" onchange="this.form.submit()" aria-label="Choose a day">
+            <input type="date" name="date" class="kc-input" style="width:auto" value="{{ $day->toDateString() }}" onchange="this.form.submit()" aria-label="Choose a day">
             <a class="kc-btn kc-btn--ghost kc-btn--sm" href="?date={{ $day->copy()->addDay()->toDateString() }}">Next day →</a>
         </form>
     </div>

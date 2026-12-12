@@ -161,6 +161,28 @@ class DemoFacility extends Command
             ]);
             $plan($clients[2], 'draft', ['health' => ['needs' => 'Heart failure. Weigh every morning.', 'support' => 'Report weight gain of 3 lb in a day.']]);
 
+            // Today's care checklist: some tasks done, one refused
+            $today = now(config('app.local_timezone'))->toDateString();
+            foreach ([['cognition', 'Memory and decision making', 'done', null, 3], ['mobility', 'Mobility and transfers', 'done', null, 2],
+                      ['eating', 'Eating and nutrition', 'refused', 'Not hungry at breakfast; offered toast and tea at 10', 1]] as [$key, $label, $st, $note, $hrs]) {
+                \App\Models\CareTaskCheck::create(['facility_id' => $facility->id, 'client_id' => $clients[0]->id, 'section_key' => $key, 'task_label' => $label,
+                    'care_date' => $today, 'status' => $st, 'note' => $note, 'user_id' => $cg1->id, 'checked_at' => now()->subHours($hrs)]);
+            }
+
+            // Private-pay invoices to the family: last month paid, this month waiting
+            $tz = config('app.local_timezone');
+            foreach ([[now($tz)->subMonthNoOverflow()->startOfMonth(), 'paid'], [now($tz)->startOfMonth(), 'sent']] as $n => [$month, $st]) {
+                $items = [['description' => 'Room, board and care — ' . $month->format('F Y'), 'qty' => 1, 'unit_cents' => 650000],
+                          ['description' => 'Incontinence supplies', 'qty' => 2, 'unit_cents' => 4550]];
+                $total = \App\Models\Invoice::totalOf($items);
+                \App\Models\Invoice::create(['facility_id' => $facility->id, 'client_id' => $clients[0]->id, 'number' => 'INV-' . (1001 + $n),
+                    'bill_to_name' => 'Karen Olsen', 'bill_to_email' => $login('family'), 'issue_date' => $month->toDateString(),
+                    'due_date' => $month->copy()->addDays(14)->toDateString(), 'period_start' => $month->toDateString(),
+                    'period_end' => $month->copy()->endOfMonth()->toDateString(), 'items' => $items, 'total_cents' => $total,
+                    'amount_paid_cents' => $st === 'paid' ? $total : 0, 'status' => $st, 'sent_at' => $month,
+                    'paid_at' => $st === 'paid' ? $month->copy()->addDays(5) : null, 'paid_method' => $st === 'paid' ? 'check' : null]);
+            }
+
             // Family member and a signed provider note
             $user(['name' => 'Karen Olsen', 'email' => $login('family'), 'role' => 'family', 'facility_id' => $facility->id, 'client_id' => $clients[0]->id, 'relationship' => 'Daughter']);
             $pv = $visit($clients[0], $cg1, 'completed', ['provider_id' => $prov->id, 'caregiver_id' => null, 'visit_date' => now()->subDays(3)->toDateString(), 'activity' => 'Provider visit']);
@@ -194,6 +216,11 @@ class DemoFacility extends Command
             DB::table('incident_reports')->where('facility_id', $f->id)->delete();
             DB::table('alerts')->where('facility_id', $f->id)->delete();
             DB::table('care_plans')->where('facility_id', $f->id)->delete();
+            foreach (['care_task_checks', 'invoices', 'care_watch_flags'] as $t) {
+                if (\Illuminate\Support\Facades\Schema::hasTable($t)) {
+                    DB::table($t)->where('facility_id', $f->id)->delete();
+                }
+            }
             DB::table('medications')->whereIn('client_id', $clientIds)->delete();
             DB::table('visits')->whereIn('id', $visitIds)->delete();
             DB::table('clients')->whereIn('id', $clientIds)->delete();
