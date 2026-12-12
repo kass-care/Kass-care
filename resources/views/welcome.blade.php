@@ -324,25 +324,32 @@
     <section class="lp-section" id="pricing">
         <div class="lp-wrap">
             <h2 class="lp-display lp-h2">Simple monthly pricing.</h2>
-            <p class="lp-intro">Choose the plan that fits the number of facilities you run. Billed monthly.</p>
-            <div class="lp-plans">
-                <div class="lp-plan">
-                    <h3>Starter</h3>
-                    <p class="who">1 facility</p>
-                    <div class="lp-price">$29 <small>per month</small></div>
-                    @if(Route::has('register-facility'))<a class="kc-btn kc-btn--ghost" href="{{ route('register-facility') }}">Register your agency</a>@endif
-                </div>
+            <p class="lp-intro">Every plan starts with 30 days free, no card needed. Billed monthly. Every plan includes a signed HIPAA Business Associate Agreement.</p>
+            @php $p = config('plans'); @endphp
+            <div class="lp-plans" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
                 <div class="lp-plan lp-plan--main">
-                    <h3>Growth</h3>
-                    <p class="who">Up to 3 facilities</p>
-                    <div class="lp-price">$79 <small>per month</small></div>
-                    @if(Route::has('register-facility'))<a class="kc-btn kc-btn--primary" href="{{ route('register-facility') }}">Register your agency</a>@endif
+                    <h3>{{ $p['facility']['name'] }}</h3>
+                    <p class="who">Care homes and agencies · up to 3 homes</p>
+                    <div class="lp-price">${{ $p['facility']['amount'] }} <small>per month</small></div>
+                    @if(Route::has('register-facility'))<a class="kc-btn kc-btn--primary" href="{{ route('register-facility') }}">Start free trial</a>@endif
                 </div>
                 <div class="lp-plan">
-                    <h3>Enterprise</h3>
-                    <p class="who">Unlimited facilities</p>
-                    <div class="lp-price">$199 <small>per month</small></div>
-                    @if(Route::has('register-facility'))<a class="kc-btn kc-btn--ghost" href="{{ route('register-facility') }}">Register your agency</a>@endif
+                    <h3>{{ $p['facility_unlimited']['name'] }}</h3>
+                    <p class="who">Unlimited homes</p>
+                    <div class="lp-price">${{ $p['facility_unlimited']['amount'] }} <small>per month</small></div>
+                    @if(Route::has('register-facility'))<a class="kc-btn kc-btn--ghost" href="{{ route('register-facility') }}">Start free trial</a>@endif
+                </div>
+                <div class="lp-plan">
+                    <h3>{{ $p['provider_solo']['name'] }}</h3>
+                    <p class="who">Providers · 1 connected home</p>
+                    <div class="lp-price">${{ $p['provider_solo']['amount'] }} <small>per month</small></div>
+                    @if(Route::has('register-provider'))<a class="kc-btn kc-btn--ghost" href="{{ route('register-provider', ['plan' => 'provider_solo']) }}">Start free trial</a>@endif
+                </div>
+                <div class="lp-plan">
+                    <h3>{{ $p['provider_pro']['name'] }}</h3>
+                    <p class="who">Providers · unlimited homes, send claims</p>
+                    <div class="lp-price">${{ $p['provider_pro']['amount'] }} <small>per month</small></div>
+                    @if(Route::has('register-provider'))<a class="kc-btn kc-btn--ghost" href="{{ route('register-provider', ['plan' => 'provider_pro']) }}">Start free trial</a>@endif
                 </div>
             </div>
         </div>
