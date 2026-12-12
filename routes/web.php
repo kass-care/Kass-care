@@ -442,6 +442,12 @@ Route::post('/messages/{message}/reply', [ProviderMessageController::class, 'rep
         // ========================
         // NEGOTIATED CARE PLANS
         // ========================
+        // Inspection binder (PDFs for the licensor)
+        Route::get('/inspection-binder', [\App\Http\Controllers\Facility\InspectionBinderController::class, 'index'])->name('inspection.index');
+        Route::get('/inspection-binder/home.pdf', [\App\Http\Controllers\Facility\InspectionBinderController::class, 'home'])->name('inspection.home');
+        Route::get('/inspection-binder/all.zip', [\App\Http\Controllers\Facility\InspectionBinderController::class, 'all'])->name('inspection.all');
+        Route::get('/inspection-binder/resident/{client}.pdf', [\App\Http\Controllers\Facility\InspectionBinderController::class, 'resident'])->name('inspection.resident')->whereNumber('client');
+
         // Private-pay invoices to families
         Route::get('/invoices', [\App\Http\Controllers\Facility\InvoiceController::class, 'index'])->name('invoices.index');
         Route::get('/invoices/new', [\App\Http\Controllers\Facility\InvoiceController::class, 'create'])->name('invoices.create');

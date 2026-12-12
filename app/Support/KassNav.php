@@ -98,6 +98,7 @@ class KassNav
                     ['Admission packets', 'file-text', ['facility.admission-packets.index']],
                     ['Document templates', 'clipboard', ['facility.document-templates.index']],
                     ['Compliance documents', 'shield', ['facility.compliance-documents.index']],
+                    ['Inspection binder', 'file-text', ['facility.inspection.index']],
                     ['Inspection readiness', 'check-square', ['facility.readiness.index']],
                     ['Compliance marketplace', 'building', ['facility.compliance-marketplace.index']],
                 ],
