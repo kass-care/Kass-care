@@ -203,6 +203,13 @@ class ProviderManagementController extends Controller
     {
         $this->ensureProviderAccessible($provider);
 
+        if ($kept = \App\Support\RecordGuard::userBlocker($provider->id)) {
+            $provider->forceFill(['deactivated_at' => now()])->save();
+
+            return redirect()->route('admin.providers.index')
+                ->with('success', "{$provider->name} has {$kept} on file, so the account was deactivated instead of deleted. Records are kept.");
+        }
+
         $provider->delete();
 
         return redirect()

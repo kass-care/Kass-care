@@ -31,7 +31,7 @@
 
     <div class="kc-pid {{ $sticky ? 'kc-pid--sticky' : '' }}" role="region" aria-label="Patient: {{ $name }}">
         @if($photo)
-            <img class="kc-pid-photo" src="{{ asset('storage/' . $photo) }}" alt="Photo of {{ $name }}">
+            <img class="kc-pid-photo" src="{{ $client->photo_url }}" alt="Photo of {{ $name }}">
         @else
             <span class="kc-pid-photo kc-pid-photo--empty" aria-hidden="true">{{ $initials ?: 'P' }}</span>
         @endif

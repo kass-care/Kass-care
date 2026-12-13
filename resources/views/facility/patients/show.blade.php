@@ -22,6 +22,13 @@
         </a>
     </div>
 
+    @if($patient->isDischarged())
+        <div class="kc-flash kc-flash--err" role="status" style="margin-bottom:16px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+            <span>{{ ucfirst($patient->status) }}{{ $patient->discharged_at ? ' on ' . \Illuminate\Support\Carbon::parse($patient->discharged_at)->format('M j, Y') : '' }}{{ $patient->discharge_reason ? ' · ' . $patient->discharge_reason : '' }}. Records are kept.</span>
+            <form method="POST" action="{{ route('facility.patients.readmit', $patient->id) }}">@csrf<button class="kc-btn kc-btn--ghost kc-btn--sm" type="submit">Readmit</button></form>
+        </div>
+    @endif
+
     {{-- Patient Overview --}}
     <div class="bg-white shadow rounded-2xl p-6 space-y-4 border border-gray-100">
 
@@ -230,4 +237,20 @@
 
 </div>
 
+@if(! $patient->isDischarged())
+<div class="kc-page" style="padding-top:0">
+    <details class="kc-card" style="padding:16px 20px;max-width:640px">
+        <summary style="cursor:pointer;font-weight:800">Discharge this resident</summary>
+        <p class="kc-hint">Use this when the resident moves out or passes away. They leave the eMAR, care checklist and alerts, and future visits are cancelled. Every record is kept for inspections.</p>
+        <form method="POST" action="{{ route('facility.patients.discharge', $patient->id) }}" onsubmit="return confirm('Discharge {{ addslashes($patient->name) }}?')">
+            @csrf
+            <div class="kc-field"><label for="d-status">Reason</label>
+                <select id="d-status" name="status" class="kc-input"><option value="discharged">Moved out / discharged</option><option value="deceased">Passed away</option></select></div>
+            <div class="kc-field"><label for="d-date">Date</label><input id="d-date" type="date" name="discharged_at" class="kc-input" value="{{ now(config('app.local_timezone'))->toDateString() }}" max="{{ now(config('app.local_timezone'))->toDateString() }}" required></div>
+            <div class="kc-field"><label for="d-note">Note (optional)</label><input id="d-note" name="discharge_reason" maxlength="300" class="kc-input" placeholder="For example: moved to skilled nursing at ..."></div>
+            <button class="kc-btn kc-btn--ghost" type="submit" style="color:#9a2c1b">Discharge</button>
+        </form>
+    </details>
+</div>
+@endif
 @endsection

@@ -178,7 +178,7 @@ class Client extends Model
     public function getPhotoUrlAttribute()
     {
         if ($this->photo) {
-            return asset('storage/' . $this->photo);
+            return route('client-photo', ['client' => $this->id, 'v' => substr(md5((string) $this->photo), 0, 8)]);
         }
 
         // Initials drawn locally: patient names are never sent to outside services.
@@ -192,5 +192,22 @@ class Client extends Model
             . e($initials) . '</text></svg>';
 
         return 'data:image/svg+xml;base64,' . base64_encode($svg);
+    }
+
+    public const INACTIVE_STATUSES = ['discharged', 'deceased', 'inactive', 'archived'];
+
+    /** Residents still living in (or served by) the home. Discharged residents keep their records. */
+    public function scopeCurrent($query)
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('clients', 'status')) {
+            return $query;
+        }
+
+        return $query->where(fn ($q) => $q->whereNull($query->qualifyColumn('status'))->orWhereNotIn($query->qualifyColumn('status'), self::INACTIVE_STATUSES));
+    }
+
+    public function isDischarged(): bool
+    {
+        return in_array($this->status ?? null, self::INACTIVE_STATUSES, true);
     }
 }

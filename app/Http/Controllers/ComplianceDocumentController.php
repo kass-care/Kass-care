@@ -69,7 +69,7 @@ $expiringSoonDocuments = $documents->filter(function ($document) {
         ]);
 
         $file = $request->file('document');
-        $path = $file->store("facility-compliance/{$facilityId}", 'public');
+        $path = \App\Support\PrivateFiles::store($file, "facility-compliance/{$facilityId}");
 
         ComplianceDocument::create([
             'facility_id' => $facilityId,
@@ -96,12 +96,18 @@ $expiringSoonDocuments = $documents->filter(function ($document) {
         $facilityId = session('facility_id') ?? $user->facility_id;
         abort_if((int) $document->facility_id !== (int) $facilityId, 403);
 
-        if ($document->file_path && Storage::disk('public')->exists($document->file_path)) {
-            Storage::disk('public')->delete($document->file_path);
-        }
+        \App\Support\PrivateFiles::delete($document->file_path);
 
         $document->delete();
 
         return back()->with('success', 'Compliance document deleted.');
+    }
+
+    /** Open a compliance document (signed-in staff of that home only). */
+    public function file(ComplianceDocument $document)
+    {
+        abort_unless(\App\Support\Tenant::mayAccess(auth()->user(), $document->facility_id), 403);
+
+        return \App\Support\PrivateFiles::response($document->file_path, $document->file_name ?: $document->title, true);
     }
 }

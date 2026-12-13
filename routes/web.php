@@ -150,6 +150,7 @@ Route::middleware('auth')->group(function () {
     })->name('redirect.by.role');
 
 Route::get('/caregiver-activity', [FacilityCaregiverActivityController::class, 'index'])
+    ->middleware('role:admin,super_admin')
     ->name('caregiver.activity');
 
     Route::get('/dashboard', function () {
@@ -167,18 +168,7 @@ Route::get('/caregiver-activity', [FacilityCaregiverActivityController::class, '
         };
     })->name('dashboard');
 
-    Route::get('/debug-user', function () {
-        return response()->json([
-            'id' => auth()->user()?->id,
-            'name' => auth()->user()?->name,
-            'email' => auth()->user()?->email,
-            'role' => auth()->user()?->role,
-            'facility_id' => auth()->user()?->facility_id,
-            'session_facility_id' => session('facility_id'),
-            'session_facility_name' => session('facility_name'),
-        ]);
-    })->name('debug.user');
-
+    // (debug-user test page removed before selling)
 });
 
 /*
@@ -242,14 +232,14 @@ Route::delete('/document-templates/{documentTemplate}', [DocumentTemplateControl
 	});
 
 Route::get('/sign/admission-packet/{token}', [AdmissionPacketController::class, 'publicSign'])
-    ->name('admission-packets.public-sign');
+    ->name('admission-packets.public-sign')->middleware('throttle:60,1');
 
 Route::post('/sign/admission-packet/{token}', [AdmissionPacketController::class, 'publicStoreSignature'])
-    ->name('admission-packets.public-sign.store');
+    ->name('admission-packets.public-sign.store')->middleware('throttle:10,1');
 
 
 Route::get('/facility/revenue', [\App\Http\Controllers\AdminDashboardController::class, 'revenue'])
-    ->middleware(['auth'])
+    ->middleware(['auth', 'role:admin,super_admin'])
     ->name('facility.revenue');
 /*
 |--------------------------------------------------------------------------
@@ -270,7 +260,7 @@ Route::middleware(['auth', 'role:super_admin'])
             Route::resource('caregivers', CaregiverManagementController::class);
             Route::resource('clients', ClientController::class);
             Route::resource('visits', VisitController::class);
-            Route::resource('claims', ClaimLedgerController::class);
+            Route::resource('claims', ClaimLedgerController::class)->except('show');
         });
 
         Route::get('/tasks', [TaskController::class, 'index'])->name('tasks.index');
@@ -337,6 +327,9 @@ Route::post('/compliance-documents', [ComplianceDocumentController::class, 'stor
 
 Route::delete('/compliance-documents/{document}', [ComplianceDocumentController::class, 'destroy'])
     ->name('compliance-documents.destroy');
+
+Route::get('/compliance-documents/{document}/file', [ComplianceDocumentController::class, 'file'])
+    ->name('compliance-documents.file');
 
          Route::post('/patient-documents', [PatientDocumentController::class, 'store'])
     ->name('patient-documents.store');
@@ -425,6 +418,8 @@ Route::post('/messages/{message}/reply', [ProviderMessageController::class, 'rep
         Route::get('/patients/{id}', [PatientController::class, 'show'])->name('patients.show');
         Route::get('/patients/{id}/edit', [PatientController::class, 'edit'])->name('patients.edit');
         Route::put('/patients/{id}', [\App\Http\Controllers\Facility\PatientController::class, 'update'])->name('patients.update');
+        Route::post('/patients/{id}/discharge', [PatientController::class, 'discharge'])->name('patients.discharge');
+        Route::post('/patients/{id}/readmit', [PatientController::class, 'readmit'])->name('patients.readmit');
 
         Route::get('/homes', [\App\Http\Controllers\Facility\HomesController::class, 'index'])->name('homes.index');
         Route::post('/homes', [\App\Http\Controllers\Facility\HomesController::class, 'store'])->name('homes.store');
@@ -993,6 +988,14 @@ Route::middleware(['auth', 'role:caregiver'])
 */
 
 Route::middleware('auth')->group(function () {
+    // Resident photos are private: only staff allowed to see the resident get them.
+    Route::get('/files/client-photo/{client}', function ($clientId) {
+        $client = \App\Models\Client::withoutGlobalScopes()->findOrFail($clientId);
+        abort_unless(\App\Support\Tenant::mayAccess(auth()->user(), $client->facility_id), 404);
+
+        return \App\Support\PrivateFiles::response($client->photo, 'photo', true);
+    })->whereNumber('client')->name('client-photo');
+
     // Choose the app language (caregivers can work in their own language)
     Route::post('/language', function (\Illuminate\Http\Request $request) {
         $data = $request->validate(['locale' => ['required', 'in:' . implode(',', array_keys(config('languages')))]]);
@@ -1017,7 +1020,7 @@ Route::middleware('auth')->group(function () {
 */
 
 Route::get('/compliance', [ComplianceController::class, 'index'])
-    ->middleware('auth')
+    ->middleware(['auth', 'role:admin,super_admin'])
     ->name('compliance.dashboard');
 
 /*
@@ -1026,7 +1029,7 @@ Route::get('/compliance', [ComplianceController::class, 'index'])
 |--------------------------------------------------------------------------
 */
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'role:admin,provider,super_admin'])->group(function () {
     Route::get('/clients/{client}/diagnoses/create', [DiagnosisController::class, 'create'])
         ->name('diagnoses.create');
 
@@ -1049,7 +1052,7 @@ Route::middleware('auth')->group(function () {
 |--------------------------------------------------------------------------
 */
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'role:admin,provider,super_admin'])->group(function () {
     Route::get('/clients/{client}/medications/create', [MedicationController::class, 'create'])
         ->name('medications.create');
 
@@ -1063,7 +1066,7 @@ Route::middleware('auth')->group(function () {
 |--------------------------------------------------------------------------
 */
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'role:admin,provider,super_admin,caregiver'])->group(function () {
     Route::get('/clients/{client}/timeline', [PatientTimelineController::class, 'show'])
         ->name('patient.timeline.show');
 });

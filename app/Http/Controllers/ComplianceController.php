@@ -14,6 +14,7 @@ class ComplianceController extends Controller
 
         $user = auth()->user();
         $facilityId = session('facility_id') ?? ($user->facility_id ?? null);
+        abort_if(! $facilityId && $user?->role !== 'super_admin', 403, 'Please choose a facility first.');
 
         $cycles = FacilityProviderCycle::with(['facility', 'provider'])
             ->when($facilityId && $user?->role !== 'super_admin', function ($query) use ($facilityId) {

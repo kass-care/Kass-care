@@ -186,7 +186,7 @@
                         @foreach ($assignedClients->take(8) as $client)
                             <li>
                                 @if(!empty($client->photo))
-                                    <img src="{{ asset('storage/' . $client->photo) }}" alt="" width="44" height="44" style="width:44px;height:44px;border-radius:12px;object-fit:cover;flex:none">
+                                    <img src="{{ $client->photo_url }}" alt="" width="44" height="44" style="width:44px;height:44px;border-radius:12px;object-fit:cover;flex:none">
                                 @else
                                     <span class="kc-avatar" style="border-radius:12px;width:44px;height:44px">{{ strtoupper(mb_substr($client->name ?? 'P', 0, 1)) }}</span>
                                 @endif

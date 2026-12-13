@@ -54,7 +54,7 @@ class PatientController extends Controller
         ]);
 
         if ($request->hasFile('photo')) {
-            $data['photo'] = $request->file('photo')->store('clients', 'public');
+            $data['photo'] = \App\Support\PrivateFiles::store($request->file('photo'), 'clients');
         }
 
         Client::create([
@@ -85,6 +85,39 @@ class PatientController extends Controller
             ->findOrFail($id);
 
         return view('facility.patients.show', compact('patient'));
+    }
+
+    /** Resident moved out, went to hospital long-term, or passed away. Records are kept. */
+    public function discharge(Request $request, $id)
+    {
+        $facilityId = $this->facilityId();
+        $patient = Client::withoutGlobalScopes()->where('facility_id', $facilityId)->findOrFail($id);
+        $data = $request->validate([
+            'status' => ['required', 'in:discharged,deceased'],
+            'discharged_at' => ['required', 'date', 'before_or_equal:today'],
+            'discharge_reason' => ['nullable', 'string', 'max:300'],
+        ]);
+        $patient->forceFill($data)->save();
+
+        // Upcoming visits for this resident are no longer needed.
+        \App\Models\Visit::withoutGlobalScopes()->where('client_id', $patient->id)
+            ->whereDate('visit_date', '>', $data['discharged_at'])->whereNull('check_in_time')
+            ->update(['status' => 'cancelled']);
+
+        \App\Services\AuditLogger::log(action: 'patient_discharged', description: ucfirst($data['status']) . ' on ' . $data['discharged_at'],
+            targetType: 'client', targetId: $patient->id, clientId: $patient->id, clientName: $patient->name, meta: ['facility_id' => $facilityId]);
+
+        return redirect()->route('facility.patients.show', $patient->id)
+            ->with('success', "{$patient->name} is marked {$data['status']}. Their records are kept and still appear in reports and the inspection binder.");
+    }
+
+    public function readmit($id)
+    {
+        $facilityId = $this->facilityId();
+        $patient = Client::withoutGlobalScopes()->where('facility_id', $facilityId)->findOrFail($id);
+        $patient->forceFill(['status' => null, 'discharged_at' => null, 'discharge_reason' => null])->save();
+
+        return redirect()->route('facility.patients.show', $patient->id)->with('success', "{$patient->name} is back on the daily screens.");
     }
 
     public function edit($id)
@@ -120,7 +153,7 @@ class PatientController extends Controller
         ]);
 
         if ($request->hasFile('photo')) {
-            $data['photo'] = $request->file('photo')->store('clients', 'public');
+            $data['photo'] = \App\Support\PrivateFiles::store($request->file('photo'), 'clients');
         }
 
         $patient->update([

@@ -195,7 +195,7 @@ class InvoiceController extends Controller
         foreach ($lastPerClient as $last) {
             $already = Invoice::where('facility_id', $facility->id)->where('client_id', $last->client_id)
                 ->whereDate('period_start', $month->toDateString())->exists();
-            if ($already || ! Client::withoutGlobalScopes()->where('facility_id', $facility->id)->whereKey($last->client_id)->exists()) {
+            if ($already || ! Client::withoutGlobalScopes()->current()->where('facility_id', $facility->id)->whereKey($last->client_id)->exists()) {
                 continue;
             }
             $items = array_map(function ($it) use ($month) {

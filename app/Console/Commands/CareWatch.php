@@ -128,7 +128,7 @@ class CareWatch extends Command
             return 0;
         }
 
-        $clientIds = Client::withoutGlobalScopes()->where('facility_id', $facility->id)->pluck('name', 'id');
+        $clientIds = Client::withoutGlobalScopes()->current()->where('facility_id', $facility->id)->pluck('name', 'id');
         if ($clientIds->isEmpty()) {
             return 0;
         }
@@ -191,7 +191,7 @@ class CareWatch extends Command
     /** Medicines running low: one alert per medicine per week. */
     private function refills(Facility $facility, Carbon $now): void
     {
-        $clients = Client::withoutGlobalScopes()->where('facility_id', $facility->id)->pluck('name', 'id');
+        $clients = Client::withoutGlobalScopes()->current()->where('facility_id', $facility->id)->pluck('name', 'id');
         $meds = Medication::withoutGlobalScopes()->whereIn('client_id', $clients->keys())->where('status', 'active')->whereNotNull('stock_on_hand')->get();
         foreach ($meds as $m) {
             if (! \App\Support\MedStock::needsRefill($m)) {

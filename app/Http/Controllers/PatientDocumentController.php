@@ -16,7 +16,7 @@ class PatientDocumentController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'category' => ['nullable', 'string', 'max:100'],
             'expires_at' => ['nullable', 'date'],
-            'document' => ['required', 'file', 'max:10240'],
+            'document' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,heic,doc,docx,txt', 'max:10240'],
         ]);
 
         $user = auth()->user();
@@ -25,17 +25,9 @@ class PatientDocumentController extends Controller
         $client = Client::findOrFail($validated['patient_id']);
         $facilityId = $client->facility_id;
 
-if ($user->role !== 'super_admin') {
-    $activeFacilityId = session('facility_id') ?? $user->facility_id ?? null;
+        abort_unless(\App\Support\Tenant::mayAccess($user, $client->facility_id), 403, 'Unauthorized facility access.');
 
-    abort_if(
-        $activeFacilityId && (int) $client->facility_id !== (int) $activeFacilityId,
-        403,
-        'Unauthorized facility access.'
-    );
-}
-
-        $filePath = $request->file('document')->store('patient_documents', 'public');
+        $filePath = \App\Support\PrivateFiles::store($request->file('document'), 'patient_documents');
 
         PatientDocument::create([
             'facility_id' => $facilityId,
@@ -54,16 +46,9 @@ if ($user->role !== 'super_admin') {
     {
         $user = auth()->user();
         abort_if(!$user, 403, 'Unauthorized.');
+        abort_unless(\App\Support\Tenant::mayAccess($user, $patientDocument->facility_id), 403, 'Unauthorized facility access.');
 
-        $facilityId = session('facility_id') ?? $user->facility_id ?? null;
-
-        if ($facilityId) {
-            abort_if((int) $patientDocument->facility_id !== (int) $facilityId, 403, 'Unauthorized facility access.');
-        }
-
-        abort_if(!Storage::disk('public')->exists($patientDocument->file_path), 404, 'Document file not found.');
-
-        return Storage::disk('public')->download($patientDocument->file_path, $patientDocument->title);
+        return \App\Support\PrivateFiles::response($patientDocument->file_path, $patientDocument->title);
     }
 
     public function destroy(PatientDocument $patientDocument)
@@ -71,15 +56,9 @@ if ($user->role !== 'super_admin') {
         $user = auth()->user();
         abort_if(!$user, 403, 'Unauthorized.');
 
-        $facilityId = session('facility_id') ?? $user->facility_id ?? null;
+        abort_unless(\App\Support\Tenant::mayAccess($user, $patientDocument->facility_id), 403, 'Unauthorized facility access.');
 
-        if ($facilityId) {
-            abort_if((int) $patientDocument->facility_id !== (int) $facilityId, 403, 'Unauthorized facility access.');
-        }
-
-        if (Storage::disk('public')->exists($patientDocument->file_path)) {
-            Storage::disk('public')->delete($patientDocument->file_path);
-        }
+        \App\Support\PrivateFiles::delete($patientDocument->file_path);
 
         $patientDocument->delete();
 

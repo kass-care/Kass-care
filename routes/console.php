@@ -15,8 +15,14 @@ Artisan::command('subscriptions:expire-trials', function () {
             'subscription_status' => 'inactive',
         ]);
 
-    $this->info("Expired {$expired} trial subscription(s).");
-})->purpose('Expire provider trials after trial_ends_at');
+    // Homes on the 30-day trial that did not subscribe.
+    $homes = \App\Models\Facility::where('subscription_status', 'trialing')
+        ->whereNotNull('trial_ends_at')
+        ->where('trial_ends_at', '<=', now())
+        ->update(['subscription_status' => 'inactive']);
+
+    $this->info("Expired {$expired} provider trial(s) and {$homes} home trial(s).");
+})->purpose('Expire provider and home trials after trial_ends_at');
 
 Schedule::command('subscriptions:expire-trials')->dailyAt('00:15');
 

@@ -24,7 +24,7 @@ class CareTaskController extends Controller
             ->whereDate('visit_date', $today)
             ->pluck('id', 'client_id');
 
-        $rows = Client::orderBy('name')->get()->map(function (Client $c) use ($today, $visitToday) {
+        $rows = Client::current()->orderBy('name')->get()->map(function (Client $c) use ($today, $visitToday) {
             $tasks = CareTasks::tasksFor($c);
 
             return (object) [

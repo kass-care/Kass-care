@@ -106,6 +106,10 @@ class FacilityController extends Controller
      */
     public function destroy(Facility $facility)
     {
+        if ($kept = \App\Support\RecordGuard::facilityBlocker($facility->id)) {
+            return back()->with('error', "{$facility->name} has {$kept} on file. A home with records cannot be deleted; cancel its subscription instead.");
+        }
+
         if (session('facility_id') == $facility->id) {
             session()->forget(['facility_id', 'facility_name']);
         }

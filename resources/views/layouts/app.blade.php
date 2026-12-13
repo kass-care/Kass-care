@@ -20,7 +20,12 @@
         $homeUrl = \App\Support\KassNav::homeUrl($role);
         $pageTitle = trim($__env->yieldContent('title')) ?: \App\Support\KassNav::pageTitle($role);
         $initials = collect(explode(' ', trim($user->name ?? 'K')))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('');
-        $alertsUrl = $role === 'family' ? null : collect(['provider.alerts.index', 'alerts.index'])->first(fn ($n) => Route::has($n));
+        $alertsUrl = match (true) {
+            $role === 'family' => null,
+            $role === 'provider' && Route::has('provider.alerts.index') => 'provider.alerts.index',
+            Route::has('alerts.index') => 'alerts.index',
+            default => null,
+        };
         $unread = 0;
         try {
             if ($user && method_exists($user, 'unreadNotifications')) {

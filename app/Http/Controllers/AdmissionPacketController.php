@@ -156,10 +156,15 @@ public function publicStoreSignature(Request $request, string $token)
 {
     $admissionPacket = AdmissionPacket::where('public_token', $token)->firstOrFail();
 
+    // A signed packet is final: nobody can sign over it with the same link.
+    if ($admissionPacket->signed_at || $admissionPacket->status === 'signed') {
+        return view('facility.admission-packets.signed', compact('admissionPacket'));
+    }
+
     $data = $request->validate([
         'signed_by' => ['required', 'string', 'max:255'],
         'signature' => ['nullable', 'string', 'max:255'],
-        'signature_image' => ['required', 'string'],
+        'signature_image' => ['required', 'string', 'max:600000', 'regex:/^data:image\/(png|jpeg);base64,/'],
         'agreement_acceptance' => ['accepted'],
     ]);
 

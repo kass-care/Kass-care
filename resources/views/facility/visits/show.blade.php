@@ -28,7 +28,7 @@
 
         @if($visit->client->photo)
             <img
-                src="{{ asset('storage/' . $visit->client->photo) }}"
+                src="{{ $visit->client->photo_url }}"
                 class="h-20 w-20 rounded-2xl object-cover border-2 border-indigo-500"
             >
         @else

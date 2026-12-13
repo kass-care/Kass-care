@@ -48,13 +48,18 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
+        // Owners and providers hold records for others: KassCare closes those accounts with them.
+        if (in_array($user->role, ['admin', 'provider', 'super_admin'], true)) {
+            return back()->withErrors(['password' => __('To close an owner or provider account, please contact KassCare support so your records are handed over safely.')], 'userDeletion');
+        }
+
+        // Close the account: sign-in stops working, and care records stay (they must be kept).
+        $user->forceFill(['deactivated_at' => now()])->save();
+
         Auth::logout();
-
-        $user->delete();
-
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return Redirect::to('/');
+        return Redirect::to('/')->with('success', __('Your account is closed.'));
     }
 }

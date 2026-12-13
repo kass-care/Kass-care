@@ -159,6 +159,10 @@ public function index()
     {
         $this->authorizeVisit($visit);
 
+        if ($visit->check_in_time || ($kept = \App\Support\RecordGuard::visitBlocker($visit->id))) {
+            return back()->with('error', 'This visit has care records, so it cannot be deleted. Change its status to cancelled instead.');
+        }
+
         $visit->delete();
 
         return redirect()

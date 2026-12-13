@@ -102,6 +102,9 @@ class PharmacyOrderController extends Controller
             'instructions'    => ['nullable', 'string'],
         ]);
 
+        $clientFacility = \App\Models\Client::withoutGlobalScopes()->whereKey($request->client_id)->value('facility_id');
+        abort_unless(\App\Support\Tenant::mayAccess(auth()->user(), $clientFacility), 403);
+
         $order = PharmacyOrder::create([
             'client_id'       => $request->client_id,
             'provider_id'     => Auth::id(),
@@ -126,6 +129,7 @@ class PharmacyOrderController extends Controller
 
     public function show(PharmacyOrder $order)
     {
+        $this->authorizeOrder($order);
         $order->load(['client', 'provider']);
 
         return view('provider.pharmacy.show', compact('order'));
@@ -138,6 +142,7 @@ class PharmacyOrderController extends Controller
         ]);
 
         $order = PharmacyOrder::findOrFail($id);
+        $this->authorizeOrder($order);
         $order->update([
             'status' => $request->status,
         ]);
@@ -147,14 +152,16 @@ class PharmacyOrderController extends Controller
 
     public function downloadPdf(PharmacyOrder $order)
     {
+        $this->authorizeOrder($order);
         $order->load(['client', 'provider']);
 
         $pdf = Pdf::loadView('provider.pharmacy.pdf', compact('order'));
 
         return $pdf->download('prescription-' . $order->id . '.pdf');
     }
-public function downloadPremiumPdf(PharmacyOrder $order)
+    public function downloadPremiumPdf(PharmacyOrder $order)
     {
+        $this->authorizeOrder($order);
         $order->load(['client', 'provider']);
 
         $pdf = Pdf::loadView('provider.pharmacy.premium-pdf', compact('order'));
@@ -164,6 +171,7 @@ public function downloadPremiumPdf(PharmacyOrder $order)
 
     public function emailPrescription(PharmacyOrder $order)
     {
+        $this->authorizeOrder($order);
         if (!$order->pharmacy_email) {
             return back()->with('error', 'No pharmacy email saved for this prescription.');
         }
@@ -177,5 +185,12 @@ public function downloadPremiumPdf(PharmacyOrder $order)
         ]);
 
         return back()->with('success', 'Prescription emailed successfully and marked as sent!');
+    }
+
+    /** Only people working with this resident's home may see or change the order. */
+    private function authorizeOrder(PharmacyOrder $order): void
+    {
+        $facilityId = \App\Models\Client::withoutGlobalScopes()->whereKey($order->client_id)->value('facility_id');
+        abort_unless(\App\Support\Tenant::mayAccess(auth()->user(), $facilityId), 404);
     }
 }

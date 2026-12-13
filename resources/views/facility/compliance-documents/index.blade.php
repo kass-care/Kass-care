@@ -187,7 +187,7 @@
                     </div>
 
                     <div class="flex flex-wrap gap-3">
-                        <a href="{{ asset('storage/' . $document->file_path) }}" target="_blank"
+                        <a href="{{ route('facility.compliance-documents.file', $document->id) }}" target="_blank"
                            class="rounded-2xl bg-indigo-700 px-5 py-3 font-black text-white hover:bg-indigo-800">
                             View File
                         </a>

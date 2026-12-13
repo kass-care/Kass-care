@@ -17,7 +17,7 @@ class CaregiverEmarController extends Controller
 
         $facilityId = session('facility_id') ?? $user->facility_id;
 
-        $clients = Client::where('facility_id', $facilityId)
+        $clients = Client::current()->where('facility_id', $facilityId)
             ->with(['medications' => function ($query) {
                 $query->where('status', 'active')
                     ->orderBy('medication_name');
@@ -193,7 +193,7 @@ class CaregiverEmarController extends Controller
     {
         $user = auth()->user();
         $facilityId = session('facility_id') ?? $user->facility_id;
-        $clientIds = Client::where('facility_id', $facilityId)->pluck('name', 'id');
+        $clientIds = Client::current()->where('facility_id', $facilityId)->pluck('name', 'id');
 
         return Medication::whereIn('client_id', $clientIds->keys())->where('status', 'active')->where('is_controlled', true)
             ->orderBy('client_id')->orderBy('medication_name')->get()

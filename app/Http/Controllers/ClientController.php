@@ -275,6 +275,10 @@ class ClientController extends Controller
     {
         $this->authorizeClient($client);
 
+        if ($kept = \App\Support\RecordGuard::clientBlocker($client->id)) {
+            return back()->with('error', "{$client->name} has {$kept} on file. Health records must be kept, so this resident cannot be deleted. Mark them discharged instead.");
+        }
+
         AuditLogger::log(
             action: 'patient_deleted',
             description: 'Deleted patient record',

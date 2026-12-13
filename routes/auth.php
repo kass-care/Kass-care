@@ -21,19 +21,19 @@ Route::middleware('guest')->group(function () {
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
 
-    Route::post('login', [AuthenticatedSessionController::class, 'store']);
+    Route::post('login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:20,1');
 
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');
 
     Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
-        ->name('password.email');
+        ->name('password.email')->middleware('throttle:5,1');
 
     Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
         ->name('password.reset');
 
     Route::post('reset-password', [NewPasswordController::class, 'store'])
-        ->name('password.store');
+        ->name('password.store')->middleware('throttle:10,1');
 });
 
 Route::middleware('auth')->group(function () {
@@ -64,7 +64,7 @@ Route::middleware('auth')->group(function () {
     Route::get('two-factor', [\App\Http\Controllers\Auth\TwoFactorController::class, 'show'])->name('two-factor.show');
     Route::post('two-factor', [\App\Http\Controllers\Auth\TwoFactorController::class, 'verify'])
         ->middleware('throttle:10,1')->name('two-factor.verify');
-    Route::post('two-factor/resend', [\App\Http\Controllers\Auth\TwoFactorController::class, 'resend'])->name('two-factor.resend');
+    Route::post('two-factor/resend', [\App\Http\Controllers\Auth\TwoFactorController::class, 'resend'])->middleware('throttle:3,1')->name('two-factor.resend');
     Route::post('security/idle-ping', fn () => response()->noContent())
         ->middleware('throttle:30,1')->name('security.idle-ping');
 });

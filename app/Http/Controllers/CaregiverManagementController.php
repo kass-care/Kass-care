@@ -290,6 +290,13 @@ class CaregiverManagementController extends Controller
     {
         $this->ensureCaregiverAccessible($caregiver);
 
+        if ($kept = \App\Support\RecordGuard::userBlocker($caregiver->id)) {
+            $caregiver->forceFill(['deactivated_at' => now()])->save();
+
+            return redirect()->route('admin.caregivers.index')
+                ->with('success', "{$caregiver->name} has {$kept} on file, so the account was deactivated instead of deleted. Records are kept.");
+        }
+
         $profile = Caregiver::where('user_id', $caregiver->id)->first();
 
         if ($profile) {

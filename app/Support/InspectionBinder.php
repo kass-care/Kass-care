@@ -224,7 +224,7 @@ class InspectionBinder
                 'action' => 'inspection_binder_download', 'target_type' => $what,
                 'target_id' => $client?->id, 'client_id' => $client?->id, 'client_name' => $client?->name,
                 'description' => 'Downloaded inspection binder (' . $from->toDateString() . ' to ' . $to->toDateString() . ')',
-                'meta' => json_encode(['facility_id' => $client?->facility_id ?? Tenant::selectedFacilityId($u)]),
+                'meta' => ['facility_id' => $client?->facility_id ?? Tenant::selectedFacilityId($u)],
                 'ip_address' => request()->ip(), 'user_agent' => substr((string) request()->userAgent(), 0, 250),
             ]);
         } catch (\Throwable $e) {

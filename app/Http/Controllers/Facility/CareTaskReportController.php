@@ -25,7 +25,7 @@ class CareTaskReportController extends Controller
         }
         $date = $day->toDateString();
 
-        $rows = Client::withoutGlobalScopes()->where('facility_id', $facilityId)->orderBy('name')->get()
+        $rows = Client::withoutGlobalScopes()->current()->where('facility_id', $facilityId)->orderBy('name')->get()
             ->map(function (Client $c) use ($date) {
                 $tasks = CareTasks::tasksFor($c);
                 $latest = CareTasks::latestFor($c->id, $date);
