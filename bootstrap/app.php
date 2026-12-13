@@ -38,6 +38,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Email the KassCare team about crashes (no patient information in the email).
+        $exceptions->report(function (\Throwable $e) {
+            \App\Support\ErrorAlert::report($e);
+        });
     })
     ->create();

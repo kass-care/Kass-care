@@ -31,3 +31,4 @@ Schedule::command('backup:clean')->dailyAt('03:00');
 Schedule::command('kasscare:clearinghouse-sync')->everyThirtyMinutes()->withoutOverlapping();
 Schedule::command('kasscare:trial-reminders')->dailyAt('16:05'); // about 8 AM Pacific
 Schedule::command('kasscare:care-watch')->everyFiveMinutes()->withoutOverlapping(); // late visits and missed meds
+Schedule::command('kasscare:health')->dailyAt('15:20'); // about 7:20 AM Pacific: backups, off-site copy, disk, email

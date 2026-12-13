@@ -38,7 +38,13 @@ return [
                 'exclude' => [
                     base_path('vendor'),
                     base_path('node_modules'),
+                    base_path('.git'),
+                    base_path('public/build'),
                     storage_path('framework'),
+                    storage_path('logs'),
+                    // Never put old backups inside new ones (the disk would fill up).
+                    storage_path('app/private/' . env('APP_NAME', 'laravel-backup')),
+                    storage_path('app/private/laravel-backup'),
                 ],
 
                 /*
