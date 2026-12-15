@@ -106,6 +106,7 @@ $dutyTemplates = DutyTemplate::whereNull('facility_id')
         $facilityId = $this->facilityId();
 
         abort_if(!$facilityId, 403, 'No facility context.');
+        \App\Support\TimeInput::merge($request, ['scheduled_start', 'scheduled_end']);
  $validated = $request->validate([
     'client_id' => ['required', 'exists:clients,id'],
     'provider_id' => ['nullable', 'exists:users,id'],
@@ -115,7 +116,7 @@ $dutyTemplates = DutyTemplate::whereNull('facility_id')
     'visit_date' => ['required', 'date'],
     'status' => ['required', 'string'],
     'scheduled_start' => ['nullable', 'date_format:H:i'],
-    'scheduled_end' => ['nullable', 'date_format:H:i', 'after:scheduled_start'],
+    'scheduled_end' => ['nullable', 'date_format:H:i', 'different:scheduled_start'],
     'service_code' => ['nullable', 'in:' . implode(',', array_keys(config('home_care.services')))],
 ]);
 $caregivers = User::whereIn('id', $validated['caregiver_ids'])
@@ -189,8 +190,11 @@ $visit->caregivers()->sync($caregivers->pluck('id')->toArray());
     public function update(Request $request, Visit $visit)
     {
         $this->authorizeVisit($visit);
+        \App\Support\TimeInput::merge($request, ['scheduled_start', 'scheduled_end']);
 
         $validated = $request->validate([
+            'scheduled_start' => ['nullable', 'date_format:H:i'],
+            'scheduled_end' => ['nullable', 'date_format:H:i', 'different:scheduled_start'],
             'client_id' => ['required', 'exists:clients,id'],
             'caregiver_id' => ['required', 'exists:users,id'],
             'provider_id' => ['nullable', 'exists:users,id'],
@@ -211,7 +215,10 @@ $visit->caregivers()->sync($caregivers->pluck('id')->toArray());
             'visit_date' => $validated['visit_date'],
             'status' => $validated['status'],
             'activity' => $validated['activity'] ?? $visit->activity,
-        ]);
+        ] + ($request->has('scheduled_start_h') ? [
+            'scheduled_start' => $validated['scheduled_start'] ?? null,
+            'scheduled_end' => $validated['scheduled_end'] ?? null,
+        ] : []));
 
         return redirect()
             ->route('facility.visits.index')

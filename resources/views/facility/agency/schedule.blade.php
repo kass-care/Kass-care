@@ -28,7 +28,7 @@
                     $flag = in_array($v->check_in_location_status, ['far','no_gps']) || in_array($v->check_out_location_status, ['far','no_gps']);
                 @endphp
                 <div style="display:flex;gap:16px;align-items:flex-start;padding:14px 20px;border-top:1px solid var(--kc-line);flex-wrap:wrap">
-                    <div style="width:120px;font-weight:700">{{ $t($v->scheduled_start) ?? 'Any time' }}@if($v->scheduled_end)<div class="kc-list-sub">to {{ $t($v->scheduled_end) }}</div>@endif</div>
+                    <div style="width:120px;font-weight:700">{{ $t($v->scheduled_start) ?? 'Any time' }}@if($v->scheduled_end)<div class="kc-list-sub">to {{ $t($v->scheduled_end) }}{{ \App\Support\TimeInput::overnight($v->scheduled_start, $v->scheduled_end) ? ' (next day)' : '' }}</div>@endif</div>
                     <div style="flex:1;min-width:220px">
                         <b>{{ $c?->name ?? 'Client' }}</b> · {{ $services[$v->service_code] ?? ($v->activity ?: 'Visit') }}
                         @if($addr)

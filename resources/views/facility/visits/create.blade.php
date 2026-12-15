@@ -83,26 +83,23 @@
     </select>
 </div>
 
-             <div>
+             <div style="margin-top:16px">
     <label class="block text-sm font-semibold text-slate-300 mb-2">
         Assign Caregivers
     </label>
 
-    <select
-        name="caregiver_ids[]"
-        multiple
-        class="block w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white focus:border-indigo-500 focus:outline-none min-h-[180px]"
-    >
-        @foreach ($caregivers as $caregiver)
-            <option value="{{ $caregiver->id }}">
-                {{ $caregiver->name ?? 'Unnamed Caregiver' }}
-            </option>
-        @endforeach
-    </select>
-
-    <p class="mt-2 text-xs text-slate-400">
-        Hold CTRL (Windows) or CMD (Mac) to select multiple caregivers.
-    </p>
+    <div role="group" aria-label="Caregivers for this visit" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px">
+        @forelse ($caregivers as $caregiver)
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer" class="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white has-[:checked]:border-indigo-400 has-[:checked]:bg-indigo-950">
+                <input type="checkbox" name="caregiver_ids[]" value="{{ $caregiver->id }}" style="width:20px;height:20px;accent-color:#6366f1"
+                    @checked(in_array($caregiver->id, (array) old('caregiver_ids', []))) onchange="this.parentElement.style.borderColor=this.checked?'#818cf8':''">
+                <span style="font-weight:600">{{ $caregiver->name ?? 'Unnamed Caregiver' }}</span>
+            </label>
+        @empty
+            <p class="text-sm text-slate-400">No caregivers yet. Add caregivers first.</p>
+        @endforelse
+    </div>
+    <p class="mt-2 text-xs text-slate-400">Tick one or more caregivers.</p>
 </div>
 
 <div class="mt-6">
@@ -162,19 +159,13 @@ function insertDutyTemplate(text) {
                         required
                         class="block w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     >
+                    <p id="visit-date-words" class="text-sm text-slate-400 mt-1"></p>
                 </div>
 
                 <div class="grid gap-4 sm:grid-cols-3">
-                    <div>
-                        <label for="scheduled_start" class="block text-sm font-semibold text-slate-300 mb-2">Start time</label>
-                        <input type="time" name="scheduled_start" id="scheduled_start" value="{{ old('scheduled_start') }}"
-                               class="block w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white">
-                    </div>
-                    <div>
-                        <label for="scheduled_end" class="block text-sm font-semibold text-slate-300 mb-2">End time</label>
-                        <input type="time" name="scheduled_end" id="scheduled_end" value="{{ old('scheduled_end') }}"
-                               class="block w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white">
-                    </div>
+                    <div>@include('partials.time-12h', ['name' => 'scheduled_start', 'label' => 'Start time', 'value' => null, 'dark' => true])</div>
+                    <div>@include('partials.time-12h', ['name' => 'scheduled_end', 'label' => 'End time', 'value' => null, 'dark' => true])
+                        <p id="overnight-note" class="text-sm font-semibold text-amber-300 mt-2" style="display:none">🌙 Overnight shift: ends the next morning.</p></div>
                     <div>
                         <label for="service_code" class="block text-sm font-semibold text-slate-300 mb-2">Service</label>
                         <select name="service_code" id="service_code" class="block w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white">
@@ -218,6 +209,19 @@ function insertDutyTemplate(text) {
             </form>
         </div>
     </div>
+<script>
+(function () {
+    var t = function (n) { var h = document.getElementById(n + '_h'); if (!h || h.value === '') return null;
+        var f = h.form, m = +f.elements[n + '_m'].value, ap = f.elements[n + '_ap'].value; return (+h.value % 12 + (ap === 'PM' ? 12 : 0)) * 60 + m; };
+    var check = function () { var s = t('scheduled_start'), e = t('scheduled_end'), note = document.getElementById('overnight-note');
+        if (note) note.style.display = (s !== null && e !== null && e < s) ? 'block' : 'none'; };
+    document.querySelectorAll('[data-time]').forEach(function (el) { el.addEventListener('change', check); });
+    var d = document.getElementById('visit_date'), w = document.getElementById('visit-date-words');
+    var say = function () { if (!d || !w || !d.value) return; var p = d.value.split('-');
+        w.textContent = new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }); };
+    if (d) d.addEventListener('change', say); say(); check();
+})();
+</script>
 </body>
 </html>
 

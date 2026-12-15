@@ -39,6 +39,10 @@
                 </select>
             </label>
         </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+            <div>@include('partials.time-12h', ['name' => 'scheduled_start', 'label' => 'Start time', 'value' => $visit->scheduled_start ? substr($visit->scheduled_start, 0, 5) : null])</div>
+            <div>@include('partials.time-12h', ['name' => 'scheduled_end', 'label' => 'End time (earlier than start = next morning)', 'value' => $visit->scheduled_end ? substr($visit->scheduled_end, 0, 5) : null])</div>
+        </div>
         <label class="block text-sm font-semibold text-slate-700">Activity
             <input type="text" name="activity" required maxlength="255" value="{{ old('activity', $visit->activity) }}" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2.5">
         </label>

@@ -58,6 +58,17 @@ class AgencyJourneyTest extends TestCase
         $visit = Visit::withoutGlobalScopes()->where('client_id', $client->id)->firstOrFail();
         $this->assertSame('T1019', $visit->service_code);
 
+        // AM/PM picker and an overnight shift (10:30 PM to 6:30 AM next morning)
+        $this->get(route('facility.visits.create'))->assertOk()->assertSee('scheduled_start_ap', false)->assertSee('type="checkbox" name="caregiver_ids[]"', false);
+        $this->post(route('facility.visits.store'), ['client_id' => $client->id, 'caregiver_ids' => [$cg->id], 'visit_date' => now(config('app.local_timezone'))->toDateString(),
+            'status' => 'scheduled', 'scheduled_start_h' => '10', 'scheduled_start_m' => '30', 'scheduled_start_ap' => 'PM',
+            'scheduled_end_h' => '6', 'scheduled_end_m' => '30', 'scheduled_end_ap' => 'AM'])->assertSessionHasNoErrors();
+        $night = Visit::withoutGlobalScopes()->where('client_id', $client->id)->latest('id')->firstOrFail();
+        $this->assertSame('22:30', substr((string) $night->scheduled_start, 0, 5));
+        $this->assertSame('06:30', substr((string) $night->scheduled_end, 0, 5));
+        $this->assertSame('10:30 PM', \App\Support\TimeInput::nice('22:30'));
+        $this->assertSame('12:05 AM', \App\Support\TimeInput::nice('00:05'));
+
         // Schedule shows address and directions
         $this->get(route('facility.agency.schedule'))->assertOk()->assertSee('Walter Brooks')->assertSee('4400 NE 77th Ave')->assertSee('Directions')->assertSee('Personal care services');
 
