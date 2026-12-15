@@ -176,6 +176,7 @@
                     @endif
                     @if(empty($healthProblems) && Route::has('provider.claims.download837'))
                         <a class="kc-btn kc-btn--ghost kc-btn--sm" style="margin-top:8px" href="{{ route('provider.claims.download837', $claim->id) }}">Download claim file (837P)</a>
+                        <p style="margin:6px 0 0;font-size:12px;color:#b42318;font-weight:700">For checking only. Do not upload this file to your real Claim.MD account: Claim.MD says the "test" flag inside the file does not stop it from reaching the payer. Use a Claim.MD test account for tests.</p>
                     @endif
                 </div>
 
