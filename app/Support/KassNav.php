@@ -32,6 +32,7 @@ class KassNav
             'caregiver' => [
                 'My day' => [
                     ['Today', 'home', ['caregiver.dashboard']],
+                    ['Kardex', 'clipboard', ['caregiver.kardex.index', 'caregiver.kardex.show']],
                     ['Care checklist', 'check-square', ['caregiver.care-tasks.index']],
                     ['Visits', 'calendar', ['caregiver.visits']],
                     ['Medications', 'pill', ['caregiver.emar.index']],
@@ -76,6 +77,7 @@ class KassNav
                     ['My homes', 'building', ['facility.homes.index']],
                     ['Census', 'grid', ['kc.census']],
                     ['Patients', 'users', ['facility.patients.index']],
+                    ['Admissions', 'user', ['facility.admissions.index', 'facility.admissions.create', 'facility.admissions.step', 'facility.kardex.show']],
                     ['Care plans', 'clipboard', ['facility.care-plans.index', 'facility.care-plans.show', 'facility.care-plans.create', 'facility.care-plans.edit']],
                     ['Care given', 'check-square', ['facility.care-tasks.index']],
                     ['Caregivers', 'heart', ['facility.caregivers.index']],

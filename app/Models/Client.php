@@ -210,4 +210,9 @@ class Client extends Model
     {
         return in_array($this->status ?? null, self::INACTIVE_STATUSES, true);
     }
+
+    public function residentProfile()
+    {
+        return $this->hasOne(ResidentProfile::class, 'client_id');
+    }
 }

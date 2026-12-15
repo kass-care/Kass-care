@@ -62,7 +62,7 @@
                             class="w-full rounded-2xl border border-slate-300 px-4 py-3">
                         <option value="">Select existing resident or type name below</option>
                         @foreach($clients as $client)
-                            <option value="{{ $client->id }}" {{ old('client_id') == $client->id ? 'selected' : '' }}>
+                            <option value="{{ $client->id }}" {{ old('client_id', request('client_id')) == $client->id ? 'selected' : '' }}>
                                 {{ $client->name ?? trim(($client->first_name ?? '') . ' ' . ($client->last_name ?? '')) }}
                             </option>
                         @endforeach
@@ -72,7 +72,7 @@
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div>
                         <label class="mb-2 block text-sm font-bold text-slate-700">Resident Name</label>
-                        <input type="text" name="resident_name" value="{{ old('resident_name') }}"
+                        <input type="text" name="resident_name" value="{{ old('resident_name', request('resident_name')) }}"
                                class="w-full rounded-2xl border border-slate-300 px-4 py-3"
                                placeholder="Resident full name" required>
                     </div>

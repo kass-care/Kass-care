@@ -9,6 +9,7 @@
             <p class="kc-hint">{{ __('Care checklist for today. Choose one answer for each task you did, then press Save.') }}</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a class="kc-btn kc-btn--ghost" href="{{ route('caregiver.kardex.show', $client->id) }}">{{ __('Kardex') }}</a>
             <a class="kc-btn kc-btn--ghost" href="{{ route('caregiver.care-plans.show', $client->id) }}">{{ __('Full care plan') }}</a>
             <a class="kc-btn kc-btn--ghost" href="{{ route('caregiver.care-tasks.index') }}">{{ __('All residents') }}</a>
         </div>

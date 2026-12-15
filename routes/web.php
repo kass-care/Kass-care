@@ -472,6 +472,15 @@ Route::post('/messages/{message}/reply', [ProviderMessageController::class, 'rep
         Route::get('/care-given', [\App\Http\Controllers\Facility\CareTaskReportController::class, 'index'])->name('care-tasks.index');
         Route::get('/care-plans', [\App\Http\Controllers\Facility\CarePlanController::class, 'index'])->name('care-plans.index');
         Route::get('/care-plans/resident/{client}/new', [\App\Http\Controllers\Facility\CarePlanController::class, 'create'])->name('care-plans.create');
+        // Admissions wizard and Kardex
+        Route::get('/admissions', [\App\Http\Controllers\Facility\AdmissionController::class, 'index'])->name('admissions.index');
+        Route::get('/admissions/new', [\App\Http\Controllers\Facility\AdmissionController::class, 'create'])->name('admissions.create');
+        Route::post('/admissions', [\App\Http\Controllers\Facility\AdmissionController::class, 'store'])->name('admissions.store');
+        Route::get('/admissions/{client}/step/{step}', [\App\Http\Controllers\Facility\AdmissionController::class, 'step'])->whereNumber(['client', 'step'])->name('admissions.step');
+        Route::post('/admissions/{client}/step/{step}', [\App\Http\Controllers\Facility\AdmissionController::class, 'save'])->whereNumber(['client', 'step'])->name('admissions.save');
+        Route::get('/kardex/print', [\App\Http\Controllers\Facility\KardexController::class, 'pdf'])->name('kardex.print-all');
+        Route::get('/kardex/{client}', [\App\Http\Controllers\Facility\KardexController::class, 'show'])->whereNumber('client')->name('kardex.show');
+        Route::get('/kardex/{client}/pdf', [\App\Http\Controllers\Facility\KardexController::class, 'pdf'])->whereNumber('client')->name('kardex.pdf');
         Route::post('/care-plans/resident/{client}', [\App\Http\Controllers\Facility\CarePlanController::class, 'store'])->name('care-plans.store');
         Route::get('/care-plans/{plan}', [\App\Http\Controllers\Facility\CarePlanController::class, 'show'])->name('care-plans.show');
         Route::get('/care-plans/{plan}/edit', [\App\Http\Controllers\Facility\CarePlanController::class, 'edit'])->name('care-plans.edit');
@@ -977,6 +986,8 @@ Route::middleware(['auth', 'role:caregiver'])
         Route::post('/emar/count', [CaregiverEmarController::class, 'countStore'])->name('emar.count.store');
 
         // Daily care checklist from each resident's care plan
+        Route::get('/kardex', [\App\Http\Controllers\Caregiver\KardexController::class, 'index'])->name('kardex.index');
+        Route::get('/kardex/{client}', [\App\Http\Controllers\Caregiver\KardexController::class, 'show'])->whereNumber('client')->name('kardex.show');
         Route::get('/care-tasks', [\App\Http\Controllers\Caregiver\CareTaskController::class, 'index'])->name('care-tasks.index');
         Route::get('/care-tasks/{client}', [\App\Http\Controllers\Caregiver\CareTaskController::class, 'show'])->name('care-tasks.show');
         Route::post('/care-tasks/{client}', [\App\Http\Controllers\Caregiver\CareTaskController::class, 'store'])->name('care-tasks.store');

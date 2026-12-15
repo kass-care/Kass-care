@@ -44,6 +44,10 @@
 @endforelse
 
 <div class="break"></div>
+<h2>Kardex (what caregivers see)</h2>
+@include('kardex._card', ['k' => \App\Support\Kardex::for($client), 'photoSrc' => \App\Http\Controllers\Facility\KardexController::dataUri($client->photo)])
+
+<div class="break"></div>
 <h2>2. Negotiated care plan</h2>
 @if($plan)
     <table class="facts">

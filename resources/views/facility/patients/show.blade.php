@@ -67,6 +67,14 @@
        class="mt-5 inline-flex rounded-2xl bg-amber-500 px-6 py-3 text-sm font-black text-slate-950 hover:bg-amber-400">
         Add Medication / Supplement
     </a>
+    <a href="{{ route('facility.kardex.show', $patient->id) }}"
+       class="mt-5 ml-2 inline-flex rounded-2xl border border-slate-300 bg-white px-6 py-3 text-sm font-black text-slate-800 hover:bg-slate-50">
+        Kardex
+    </a>
+    <a href="{{ route('facility.admissions.step', [$patient->id, 1]) }}"
+       class="mt-5 ml-2 inline-flex rounded-2xl border border-slate-300 bg-white px-6 py-3 text-sm font-black text-slate-800 hover:bg-slate-50">
+        Admission details
+    </a>
     <a href="{{ route('facility.care-plans.index') }}"
        class="mt-5 ml-2 inline-flex rounded-2xl border border-slate-300 bg-white px-6 py-3 text-sm font-black text-slate-800 hover:bg-slate-50">
         Care plan

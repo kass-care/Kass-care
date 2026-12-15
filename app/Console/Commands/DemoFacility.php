@@ -99,6 +99,32 @@ class DemoFacility extends Command
                 ]);
             }
 
+            // Admission details that build each resident's Kardex
+            if (\Illuminate\Support\Facades\Schema::hasTable('resident_profiles')) {
+                $profiles = [
+                    ['Peggy', 'dnr', 'regular', 'soft', 'thin', 'walker', 'standby', 'high', 'moderate', 'occasional', 'Glasses, hearing aid (left)', true, 'Gets anxious after 4 PM. Calms with old hymns and a walk in the garden.', 'Check the hearing aid is in before talking. Walk beside her to the bathroom at night.', 'Linda Olsen', 'Daughter'],
+                    ['Joe', 'full_code', 'diabetic', 'regular', 'thin', 'independent', 'independent', 'low', 'alert', 'continent', 'Reading glasses', false, null, 'Check blood sugar before breakfast and supper. Loves chai with no sugar.', 'Grace Kamau', 'Wife'],
+                    ['Dot', 'dnr_comfort', 'low_sodium', 'regular', 'thin', 'wheelchair', 'one', 'moderate', 'mild', 'continent', 'Dentures (upper)', false, null, 'Weigh every morning before breakfast. Call the nurse if weight goes up 3 lb in a day.', 'Tom Nguyen', 'Son'],
+                    ['Harry', 'full_code', 'regular', 'minced', 'nectar', 'walker', 'one', 'high', 'mild', 'occasional', 'Glasses', false, 'May freeze when walking; count "1, 2, 3" with him.', 'Sit fully upright for meals. Give Parkinson medicine on time — a late dose makes walking hard.', 'Anne Becker', 'Niece'],
+                    ['Ruth', 'full_code', 'regular', 'regular', 'thin', 'cane', 'independent', 'moderate', 'alert', 'continent', null, false, null, 'Oxygen 2 L by nose at night. No smoking or open flames near the oxygen.', 'Mark Johnson', 'Son'],
+                ];
+                foreach ($clients as $i => $c) {
+                    [$pref, $code, $diet, $tex, $liq, $mob, $trf, $fall, $cog, $cont, $aids, $elope, $beh, $si, $cName, $cRel] = $profiles[$i];
+                    DB::table('resident_profiles')->insert([
+                        'client_id' => $c->id, 'facility_id' => $facility->id, 'admitted_at' => now()->subMonths(3 + $i)->toDateString(),
+                        'admitted_from' => $i % 2 ? 'home' : 'hospital', 'preferred_name' => $pref, 'language' => 'English',
+                        'code_status' => $code, 'polst_on_file' => $code !== 'full_code', 'legal_type' => 'poa_health',
+                        'legal_name' => $cName, 'legal_phone' => '(360) 555-01' . (10 + $i),
+                        'contacts' => json_encode([['name' => $cName, 'relationship' => $cRel, 'phone' => '(360) 555-01' . (10 + $i), 'email' => null]]),
+                        'diet' => $diet, 'texture' => $tex, 'liquids' => $liq, 'mobility' => $mob, 'transfer' => $trf,
+                        'fall_risk' => $fall, 'cognition' => $cog, 'continence' => $cont, 'aids' => $aids, 'elopement_risk' => $elope,
+                        'behaviors' => $beh, 'special_instructions' => $si,
+                        'meds_reconciled_at' => now()->subMonths(3 + $i), 'admission_completed_at' => now()->subMonths(3 + $i),
+                        'created_at' => now(), 'updated_at' => now(),
+                    ]);
+                }
+            }
+
             // Medications on the eMAR
             $meds = [
                 [0, 'Lisinopril', '10 mg', 'Once daily', ['Morning']], [0, 'Donepezil', '5 mg', 'At bedtime', ['Bedtime']],
@@ -241,7 +267,7 @@ class DemoFacility extends Command
             DB::table('incident_reports')->where('facility_id', $f->id)->delete();
             DB::table('alerts')->where('facility_id', $f->id)->delete();
             DB::table('care_plans')->where('facility_id', $f->id)->delete();
-            foreach (['care_task_checks', 'invoices', 'care_watch_flags', 'medication_stock_events'] as $t) {
+            foreach (['care_task_checks', 'invoices', 'care_watch_flags', 'medication_stock_events', 'resident_profiles'] as $t) {
                 if (\Illuminate\Support\Facades\Schema::hasTable($t)) {
                     DB::table($t)->where('facility_id', $f->id)->delete();
                 }

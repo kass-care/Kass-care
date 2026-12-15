@@ -107,6 +107,9 @@
 
     {{-- Shortcuts to the caregiver tools --}}
     <div class="kc-tiles" style="margin-bottom:16px">
+        @if(Route::has('caregiver.kardex.index'))
+            <a class="kc-tile" href="{{ route('caregiver.kardex.index') }}"><x-kc-icon name="clipboard" style="width:26px;height:26px;color:var(--kc-teal)" /><span style="display:block;margin-top:6px;font-weight:700;color:var(--kc-ink)">{{ __('Kardex') }}</span></a>
+        @endif
         @if(Route::has('caregiver.care-tasks.index'))
             <a class="kc-tile" href="{{ route('caregiver.care-tasks.index') }}"><x-kc-icon name="check-square" style="width:26px;height:26px;color:var(--kc-teal)" /><span style="display:block;margin-top:6px;font-weight:700;color:var(--kc-ink)">{{ __('Care checklist') }}</span></a>
         @endif
