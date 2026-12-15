@@ -83,6 +83,17 @@ class HealthCheck extends Command
         }
 
         // Email settings
+        // Supabase public API must not reach any table.
+        try {
+            $lock = \App\Console\Commands\LockDatabase::lock(true);
+            if ($lock && $lock['fixed']) {
+                \App\Console\Commands\LockDatabase::lock();
+                $problems[] = count($lock['fixed']) . ' database table(s) were open to the Supabase public API and have now been locked: ' . implode(', ', array_slice($lock['fixed'], 0, 10)) . '.';
+            }
+        } catch (\Throwable $e) {
+            $problems[] = 'Could not check the database lock: ' . strtok($e->getMessage(), "\n");
+        }
+
         if (in_array(config('mail.default'), ['log', 'array'], true)) {
             $problems[] = 'Email is switched off (MAIL_MAILER=' . config('mail.default') . '): customers get no emails.';
         }
