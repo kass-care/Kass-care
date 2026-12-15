@@ -56,7 +56,7 @@ class KassNav
                     ['Smart phrases', 'sparkle', ['provider.smart.phrases']],
                     ['Care logs', 'clipboard', ['provider.care-logs.index']],
                     ['Diagnoses', 'activity', ['provider.diagnosis.index']],
-                    ['Pharmacy', 'pill', ['provider.pharmacy.index', 'pharmacy.index']],
+                    ['Pharmacy', 'pill', ['provider.pharmacy.index', 'provider.pharmacy.show', 'provider.pharmacy.create', 'provider.pharmacy.edit']],
                 ],
                 'Team' => [
                     ['Alerts', 'bell', ['provider.alerts.index', 'alerts.index']],
@@ -95,7 +95,7 @@ class KassNav
                     ['Provider rounds', 'repeat', ['facility-provider-cycles.index']],
                     ['Missed-care alerts', 'bell', ['facility.care-alerts.edit']],
                     ['Home location (visit check)', 'building', ['facility.location.edit']],
-                    ['Pharmacy', 'pill', ['pharmacy.index']],
+                    ['Pharmacy', 'pill', ['facility.pharmacy.index', 'facility.pharmacy.show', 'facility.pharmacy.create', 'facility.pharmacies.index']],
                 ],
                 'Admissions & compliance' => [
                     ['Admission packets', 'file-text', ['facility.admission-packets.index']],
@@ -169,7 +169,7 @@ class KassNav
                 }
 
                 // "provider.notes.index" is active for provider.notes.*
-                $base = preg_replace('/\.(index|dashboard)$/', '', $name);
+                $base = preg_replace('/\.index$/', '', $name);
                 $active = $current === $name || ($base !== $name && str_starts_with($current, $base . '.'));
 
                 $label = __($label);

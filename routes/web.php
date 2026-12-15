@@ -355,17 +355,6 @@ Route::delete('/patient-documents/{patientDocument}', [PatientDocumentController
         Route::post('/shifts', [ShiftController::class, 'store'])
             ->name('shifts.store');
 
-        Route::get('/pharmacy', [PharmacyOrderController::class, 'index'])
-            ->name('pharmacy.index');
-
-        Route::get('/pharmacy/create', [PharmacyOrderController::class, 'create'])
-            ->name('pharmacy.create');
-
-        Route::post('/pharmacy', [PharmacyOrderController::class, 'store'])
-            ->name('pharmacy.store');
-
-        Route::get('/pharmacy/{order}', [PharmacyOrderController::class, 'show'])
-            ->name('pharmacy.show');
     });
 
 
@@ -472,6 +461,20 @@ Route::post('/messages/{message}/reply', [ProviderMessageController::class, 'rep
         Route::get('/care-given', [\App\Http\Controllers\Facility\CareTaskReportController::class, 'index'])->name('care-tasks.index');
         Route::get('/care-plans', [\App\Http\Controllers\Facility\CarePlanController::class, 'index'])->name('care-plans.index');
         Route::get('/care-plans/resident/{client}/new', [\App\Http\Controllers\Facility\CarePlanController::class, 'create'])->name('care-plans.create');
+        // Pharmacy center (shared with owners; the controller knows which side it is on)
+        Route::get('/pharmacy', [PharmacyOrderController::class, 'index'])->name('pharmacy.index');
+        Route::get('/pharmacy/create', [PharmacyOrderController::class, 'create'])->name('pharmacy.create');
+        Route::post('/pharmacy', [PharmacyOrderController::class, 'store'])->name('pharmacy.store');
+        Route::get('/pharmacy/{order}', [PharmacyOrderController::class, 'show'])->whereNumber('order')->name('pharmacy.show');
+        Route::get('/pharmacy/{order}/pdf', [PharmacyOrderController::class, 'pdf'])->whereNumber('order')->name('pharmacy.pdf');
+        Route::post('/pharmacy/{order}/send', [PharmacyOrderController::class, 'send'])->whereNumber('order')->name('pharmacy.send');
+        Route::post('/pharmacy/{order}/note', [PharmacyOrderController::class, 'note'])->whereNumber('order')->name('pharmacy.note');
+        Route::post('/pharmacy/{order}/cancel', [PharmacyOrderController::class, 'cancel'])->whereNumber('order')->name('pharmacy.cancel');
+        Route::post('/pharmacy/{order}/receive', [PharmacyOrderController::class, 'receive'])->whereNumber('order')->name('pharmacy.receive');
+        Route::get('/pharmacies', [\App\Http\Controllers\Facility\PharmacyDirectoryController::class, 'index'])->name('pharmacies.index');
+        Route::post('/pharmacies', [\App\Http\Controllers\Facility\PharmacyDirectoryController::class, 'store'])->name('pharmacies.store');
+        Route::put('/pharmacies/{id}', [\App\Http\Controllers\Facility\PharmacyDirectoryController::class, 'update'])->whereNumber('id')->name('pharmacies.update');
+        Route::delete('/pharmacies/{id}', [\App\Http\Controllers\Facility\PharmacyDirectoryController::class, 'destroy'])->whereNumber('id')->name('pharmacies.destroy');
         // Admissions wizard and Kardex
         Route::get('/admissions', [\App\Http\Controllers\Facility\AdmissionController::class, 'index'])->name('admissions.index');
         Route::get('/admissions/new', [\App\Http\Controllers\Facility\AdmissionController::class, 'create'])->name('admissions.create');
@@ -653,16 +656,19 @@ Route::put('/notes/{providerNote}', [ProviderNoteController::class, 'update'])
 Route::get('/notes/previous/{visitId}', [\App\Http\Controllers\ProviderNoteController::class, 'previous'])
     ->name('provider.notes.previous');
 
+
+        // Pharmacy center (shared with owners; the controller knows which side it is on)
         Route::get('/pharmacy', [PharmacyOrderController::class, 'index'])->name('pharmacy.index');
         Route::get('/pharmacy/create', [PharmacyOrderController::class, 'create'])->name('pharmacy.create');
         Route::post('/pharmacy', [PharmacyOrderController::class, 'store'])->name('pharmacy.store');
-     
-         Route::get('/pharmacy/{order}', [PharmacyOrderController::class, 'show'])
-    ->name('pharmacy.show');
-
-        Route::get('/pharmacy/{order}/pdf', [PharmacyOrderController::class, 'downloadPdf'])->name('pharmacy.pdf');
-       Route::get('/pharmacy/{order}/premium-pdf', [PharmacyOrderController::class, 'downloadPremiumPdf'])->name('pharmacy.premium-pdf');
-	 Route::post('/pharmacy/{order}/email', [PharmacyOrderController::class, 'emailPrescription'])->name('pharmacy.email');
+        Route::get('/pharmacy/{order}', [PharmacyOrderController::class, 'show'])->whereNumber('order')->name('pharmacy.show');
+        Route::get('/pharmacy/{order}/pdf', [PharmacyOrderController::class, 'pdf'])->whereNumber('order')->name('pharmacy.pdf');
+        Route::post('/pharmacy/{order}/send', [PharmacyOrderController::class, 'send'])->whereNumber('order')->name('pharmacy.send');
+        Route::post('/pharmacy/{order}/note', [PharmacyOrderController::class, 'note'])->whereNumber('order')->name('pharmacy.note');
+        Route::post('/pharmacy/{order}/cancel', [PharmacyOrderController::class, 'cancel'])->whereNumber('order')->name('pharmacy.cancel');
+        Route::get('/pharmacy/{order}/edit', [PharmacyOrderController::class, 'edit'])->whereNumber('order')->name('pharmacy.edit');
+        Route::put('/pharmacy/{order}', [PharmacyOrderController::class, 'update'])->whereNumber('order')->name('pharmacy.update');
+        Route::post('/pharmacy/{order}/decline', [PharmacyOrderController::class, 'decline'])->whereNumber('order')->name('pharmacy.decline');
 
         Route::get('/diagnoses', [DiagnosisController::class, 'index'])->name('diagnosis.index');
 
@@ -880,11 +886,6 @@ Route::put('/notes/{providerNote}', [ProviderNoteController::class, 'update'])->
         Route::post('/care-logs', [CareLogController::class, 'store'])->name('care-logs.store');
         Route::get('/care-logs/{careLog}', [CareLogController::class, 'show'])->name('care-logs.show');
 
-      Route::get('/pharmacy', [PharmacyOrderController::class, 'index'])
-    ->name('pharmacy.index');
-
-Route::get('/pharmacy/create', [PharmacyOrderController::class, 'create'])
-    ->name('pharmacy.create');
 
 Route::get('/messages', [ProviderMessageController::class, 'providerIndex'])
     ->name('messages.index');
@@ -901,8 +902,6 @@ Route::get('/messages/{message}', [ProviderMessageController::class, 'providerSh
 Route::post('/messages/{message}/reply', [ProviderMessageController::class, 'providerReply'])
     ->name('messages.reply');
 
-Route::post('/pharmacy/{id}/status', [PharmacyOrderController::class, 'updateStatus'])
-    ->name('pharmacy.status');
         Route::get('/tasks', [TaskController::class, 'index'])->name('tasks.index');
 }); 
      /*
@@ -1102,6 +1101,10 @@ Route::middleware('auth')->group(function () {
 */
 
 // Family pays a home's invoice (no sign-in; the link holds a long random code)
+// The pharmacy's secure page (no account; long secret link that expires)
+Route::get('/rx/{token}', [\App\Http\Controllers\PharmacyPortalController::class, 'show'])->name('pharmacy.portal')->middleware('throttle:60,1');
+Route::post('/rx/{token}', [\App\Http\Controllers\PharmacyPortalController::class, 'act'])->name('pharmacy.portal.act')->middleware('throttle:20,1');
+Route::get('/rx/{token}/pdf', [\App\Http\Controllers\PharmacyPortalController::class, 'pdf'])->name('pharmacy.portal.pdf')->middleware('throttle:30,1');
 Route::get('/invoice/{token}', [\App\Http\Controllers\PublicInvoiceController::class, 'show'])->name('invoices.public')->middleware('throttle:60,1');
 Route::post('/invoice/{token}/pay', [\App\Http\Controllers\PublicInvoiceController::class, 'checkout'])->name('invoices.public.pay')->middleware('throttle:20,1');
 Route::get('/invoice/{token}/pdf', [\App\Http\Controllers\PublicInvoiceController::class, 'pdf'])->name('invoices.public.pdf')->middleware('throttle:30,1');

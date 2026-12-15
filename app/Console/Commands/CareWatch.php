@@ -50,6 +50,7 @@ class CareWatch extends Command
             // In-app only (not urgent enough for a text): PRN follow-ups nobody answered, and refills due.
             $this->prnFollowups($facility);
             $this->refills($facility, $now);
+            $this->pharmacyLate($facility, $now);
 
             if (! $late && ! $missed) {
                 continue;
@@ -197,12 +198,46 @@ class CareWatch extends Command
             if (! \App\Support\MedStock::needsRefill($m)) {
                 continue;
             }
+            // Already ordered? Then the pharmacy order is being followed instead.
+            if (\Illuminate\Support\Facades\Schema::hasColumn('pharmacy_orders', 'medication_id')
+                && \App\Models\PharmacyOrder::where('medication_id', $m->id)->whereNotIn('status', ['completed', 'cancelled', 'declined'])->exists()) {
+                continue;
+            }
             $days = \App\Support\MedStock::daysLeft($m);
             $this->flag($facility, 'refill_due', "refill:{$m->id}:" . $now->format('o-W'), [
                 'client_id' => $m->client_id,
                 'severity' => (int) $m->stock_on_hand <= 0 ? 'high' : 'medium',
                 'title' => "Refill needed: {$m->medication_name} for " . ($clients[$m->client_id] ?? 'a resident'),
-                'message' => "{$m->stock_on_hand} left" . ($days !== null ? " (about {$days} days)" : '') . '. Order a refill from the pharmacy, then record it under Medicine stock.',
+                'message' => "{$m->stock_on_hand} left" . ($days !== null ? " (about {$days} days)" : '') . '. Tap "Request refill" under Medicine stock or Pharmacy.',
+            ]);
+        }
+    }
+
+    /** Pharmacy orders that stopped moving: the provider has not signed, the pharmacy has not answered, or nobody checked it in. */
+    private function pharmacyLate(Facility $facility, Carbon $now): void
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('pharmacy_orders', 'facility_id')) {
+            return;
+        }
+        $rules = [
+            'requested' => [24, 'the provider has not answered the request for a day'],
+            'pending' => [24, 'signed but not sent to the pharmacy yet'],
+            'sent' => [48, 'the pharmacy has not answered for 2 days — please call them'],
+            'filled' => [48, 'filled 2 days ago but not delivered yet'],
+            'delivered' => [24, 'delivered but not checked in at the home'],
+        ];
+        $orders = \App\Models\PharmacyOrder::where('facility_id', $facility->id)->whereIn('status', array_keys($rules))->get();
+        foreach ($orders as $o) {
+            [$hours, $why] = $rules[$o->status];
+            if ($o->updated_at->gt($now->copy()->subHours($hours))) {
+                continue;
+            }
+            $this->flag($facility, 'pharmacy_late', "rx:{$o->id}:{$o->status}", [
+                'client_id' => $o->client_id,
+                'provider_id' => $o->provider_id,
+                'severity' => $o->status === 'delivered' ? 'low' : 'medium',
+                'title' => "Pharmacy {$o->rxNumber()} is stuck: {$o->medication_name}",
+                'message' => ucfirst($why) . '. Open Pharmacy to follow up.',
             ]);
         }
     }

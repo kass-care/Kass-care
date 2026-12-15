@@ -168,6 +168,59 @@ class DemoFacility extends Command
                 $log('given', -1, 28, now()->subMinutes(30));
             }
 
+            // Pharmacy center: the usual pharmacy and orders at every stage
+            if (\Illuminate\Support\Facades\Schema::hasTable('pharmacy_order_events')) {
+                $pharm = new \App\Models\Pharmacy(['name' => 'Demo Pharmacy, Vancouver', 'phone' => '(360) 555-0150', 'fax' => '(360) 555-0151',
+                    'email' => 'demo-pharmacy@example.com', 'address' => '100 Main St', 'city' => 'Vancouver', 'state' => 'WA', 'zip' => '98686', 'is_default' => true]);
+                $pharm->facility_id = $facility->id;
+                $pharm->save();
+                $medFor = fn ($i, $name) => Medication::where('client_id', $clients[$i]->id)->where('medication_name', $name)->first();
+                $rx = function ($i, $medName, array $o, array $events) use ($clients, $facility, $prov, $owner, $pharm, $medFor) {
+                    $m = $medFor($i, $medName);
+                    $order = \App\Models\PharmacyOrder::forceCreate($o + [
+                        'client_id' => $clients[$i]->id, 'facility_id' => $facility->id, 'provider_id' => $prov->id, 'medication_id' => $m?->id,
+                        'medication_name' => $medName, 'dosage' => $m?->dose, 'frequency' => $m?->frequency, 'route' => 'By mouth', 'quantity' => 30, 'days_supply' => 30,
+                        'refills' => 0, 'allergies' => $clients[$i]->allergies ?: 'No known allergies recorded', 'pharmacy_id' => $pharm->id,
+                        'pharmacy_name' => $pharm->name, 'pharmacy_email' => $pharm->email, 'pharmacy_phone' => $pharm->phone, 'pharmacy_fax' => $pharm->fax,
+                        'prescribed_at' => now()->subDays(3), 'created_at' => now()->subDays(3),
+                    ]);
+                    foreach ($events as [$ago, $actor, $event, $note]) {
+                        \App\Models\PharmacyOrderEvent::forceCreate(['pharmacy_order_id' => $order->id, 'facility_id' => $facility->id, 'actor' => $actor,
+                            'user_id' => $actor === 'home' ? $owner->id : ($actor === 'provider' ? $prov->id : null),
+                            'actor_name' => ['home' => $owner->name, 'provider' => $prov->name, 'pharmacy' => 'Sam Lee, PharmD (' . $pharm->name . ')', 'system' => 'KassCare'][$actor],
+                            'event' => $event, 'note' => $note, 'created_at' => now()->subHours($ago), 'updated_at' => now()->subHours($ago)]);
+                    }
+                    if (in_array($o['status'], ['sent', 'received', 'problem', 'filled', 'delivered'], true)) {
+                        $order->forceFill(['public_token' => \Illuminate\Support\Str::random(48), 'token_expires_at' => now()->addDays(21)])->save();
+                    }
+                    $order->forceFill(['updated_at' => now()->subHours($events ? end($events)[0] : 1)])->save();
+
+                    return $order;
+                };
+                $rx(1, 'Metformin', ['status' => 'requested', 'order_type' => 'refill', 'route_to' => 'provider', 'requested_by' => $owner->id,
+                    'request_note' => '6 tablets left; the pharmacy says no refills remain.'],
+                    [[2, 'home', 'requested', '6 tablets left; the pharmacy says no refills remain.']]);
+                $rx(2, 'Furosemide', ['status' => 'received', 'order_type' => 'refill', 'route_to' => 'provider', 'requested_by' => $owner->id, 'signed_at' => now()->subDays(1),
+                    'signed_name' => $prov->name, 'sent_at' => now()->subHours(20), 'sent_via' => 'email', 'pharmacy_seen_at' => now()->subHours(18), 'refills' => 2],
+                    [[30, 'home', 'requested', 'Weekly blister pack running low.'], [24, 'provider', 'approved', null], [20, 'provider', 'sent', 'Secure link emailed to the pharmacy'],
+                     [18, 'pharmacy', 'seen', null], [17, 'pharmacy', 'received', 'Will be in tomorrow\'s delivery run.']]);
+                $rx(0, 'Donepezil', ['status' => 'problem', 'problem' => 'prior_auth', 'order_type' => 'change', 'dosage' => '10 mg', 'signed_at' => now()->subDays(2),
+                    'signed_name' => $prov->name, 'sent_at' => now()->subDays(2), 'sent_via' => 'email', 'pharmacy_seen_at' => now()->subDays(2), 'indication' => 'Dementia',
+                    'instructions' => 'Take 1 tablet by mouth at bedtime. Dose increased from 5 mg.'],
+                    [[50, 'provider', 'created', 'Increase to 10 mg after 6 weeks on 5 mg.'], [50, 'provider', 'signed', null], [49, 'provider', 'sent', 'Secure link emailed to the pharmacy'],
+                     [46, 'pharmacy', 'seen', null], [45, 'pharmacy', 'problem', 'Insurance needs prior authorization — Plan asks for PA form for 10 mg.'],
+                     [40, 'home', 'note', 'Peggy has 4 days of 5 mg left. Can we keep giving 5 mg until approved?']]);
+                $rx(4, 'Tiotropium inhaler', ['status' => 'delivered', 'order_type' => 'refill', 'route_to' => 'pharmacy', 'requested_by' => $owner->id, 'provider_id' => null,
+                    'sent_at' => now()->subDays(2), 'sent_via' => 'email', 'pharmacy_seen_at' => now()->subDays(2), 'filled_at' => now()->subDay(), 'delivered_at' => now()->subHours(3)],
+                    [[48, 'home', 'requested', null], [48, 'home', 'sent', 'Secure link emailed to the pharmacy'], [40, 'pharmacy', 'received', null],
+                     [24, 'pharmacy', 'filled', null], [3, 'pharmacy', 'delivered', 'Left with caregiver at the door, signed by Grace.']]);
+                $rx(3, 'Carbidopa-Levodopa', ['status' => 'completed', 'order_type' => 'refill', 'signed_at' => now()->subDays(9), 'signed_name' => $prov->name,
+                    'sent_at' => now()->subDays(9), 'sent_via' => 'fax', 'filled_at' => now()->subDays(8), 'delivered_at' => now()->subDays(7),
+                    'completed_at' => now()->subDays(7), 'quantity_received' => 90, 'received_by' => $owner->id],
+                    [[216, 'provider', 'signed', null], [215, 'provider', 'sent', 'Faxed (PDF printed and faxed)'], [192, 'pharmacy', 'filled', null],
+                     [170, 'pharmacy', 'delivered', null], [168, 'home', 'completed', '90 received.']]);
+            }
+
             // Today's visits: one done, one in progress, three scheduled
             $visit = fn ($c, $cg, $status, array $extra = []) => Visit::withoutGlobalScopes()->forceCreate($extra + [
                 'organization_id' => $org, 'client_id' => $c->id, 'facility_id' => $facility->id, 'caregiver_id' => $cg->id,
@@ -267,11 +320,12 @@ class DemoFacility extends Command
             DB::table('incident_reports')->where('facility_id', $f->id)->delete();
             DB::table('alerts')->where('facility_id', $f->id)->delete();
             DB::table('care_plans')->where('facility_id', $f->id)->delete();
-            foreach (['care_task_checks', 'invoices', 'care_watch_flags', 'medication_stock_events', 'resident_profiles'] as $t) {
+            foreach (['care_task_checks', 'invoices', 'care_watch_flags', 'medication_stock_events', 'resident_profiles', 'pharmacy_order_events', 'pharmacies'] as $t) {
                 if (\Illuminate\Support\Facades\Schema::hasTable($t)) {
                     DB::table($t)->where('facility_id', $f->id)->delete();
                 }
             }
+            DB::table('pharmacy_orders')->whereIn('client_id', $clientIds)->delete();
             DB::table('medications')->whereIn('client_id', $clientIds)->delete();
             DB::table('visits')->whereIn('id', $visitIds)->delete();
             DB::table('clients')->whereIn('id', $clientIds)->delete();

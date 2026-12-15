@@ -27,7 +27,8 @@
         <div class="kc-callout">
             <p><b style="color:#fff">Order these from the pharmacy:</b></p>
             @foreach($refills as $m)
-                <p style="margin:0 0 4px">{{ $m->client_name }} — {{ $m->medication_name }} {{ $m->dose }}: {{ $m->stock_on_hand }} left{{ $m->days_left !== null ? ' (' . $m->days_left . ' days)' : '' }}</p>
+                <p style="margin:0 0 6px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">{{ $m->client_name }} — {{ $m->medication_name }} {{ $m->dose }}: {{ $m->stock_on_hand }} left{{ $m->days_left !== null ? ' (' . $m->days_left . ' days)' : '' }}
+                    @if(Route::has('facility.pharmacy.create'))<a class="kc-btn kc-btn--light kc-btn--sm" href="{{ route('facility.pharmacy.create', ['medication_id' => $m->id, 'mode' => 'refill']) }}">Request refill</a>@endif</p>
             @endforeach
         </div>
     @endif

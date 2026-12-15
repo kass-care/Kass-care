@@ -13,12 +13,11 @@ class ProviderMedicationApprovalController extends Controller
 
         abort_if(!$user, 403, 'Unauthorized.');
 
-        $facilityId = session('facility_id') ?? $user->facility_id;
+        $selected = \App\Support\Tenant::selectedFacilityId($user);
+        $facilityIds = $selected ? [$selected] : (\App\Support\Tenant::allowedFacilityIds($user) ?? \App\Models\Facility::pluck('id')->all());
 
         $medications = Medication::with(['client', 'provider'])
-            ->whereHas('client', function ($query) use ($facilityId) {
-                $query->where('facility_id', $facilityId);
-            })
+            ->whereIn('client_id', \App\Models\Client::withoutGlobalScopes()->whereIn('facility_id', $facilityIds ?: [0])->select('id'))
             ->where('approval_status', 'pending')
             ->latest()
             ->get();
@@ -32,9 +31,8 @@ class ProviderMedicationApprovalController extends Controller
 
         abort_if(!$user, 403, 'Unauthorized.');
 
-        $facilityId = session('facility_id') ?? $user->facility_id;
-
-        abort_if((int) $medication->client->facility_id !== (int) $facilityId, 403, 'Unauthorized facility access.');
+        $facilityId = \App\Models\Client::withoutGlobalScopes()->whereKey($medication->client_id)->value('facility_id');
+        abort_unless(\App\Support\Tenant::mayAccess($user, $facilityId), 404);
 
         $medication->update([
             'approval_status' => 'approved',
@@ -53,9 +51,8 @@ class ProviderMedicationApprovalController extends Controller
 
         abort_if(!$user, 403, 'Unauthorized.');
 
-        $facilityId = session('facility_id') ?? $user->facility_id;
-
-        abort_if((int) $medication->client->facility_id !== (int) $facilityId, 403, 'Unauthorized facility access.');
+        $facilityId = \App\Models\Client::withoutGlobalScopes()->whereKey($medication->client_id)->value('facility_id');
+        abort_unless(\App\Support\Tenant::mayAccess($user, $facilityId), 404);
 
         $request->validate([
             'provider_note' => ['nullable', 'string', 'max:2000'],
