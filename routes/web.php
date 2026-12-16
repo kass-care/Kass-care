@@ -89,6 +89,9 @@ Route::middleware('auth')->group(function () {
 Route::get('/', function () {
     return view('welcome');
 });
+
+// Public 2-minute tour to share with homes and providers (WhatsApp/text link preview included)
+Route::get('/tour', fn () => view('tour'))->name('tour');
 /*
 Auth scaffolding
 */
