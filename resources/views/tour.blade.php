@@ -149,7 +149,7 @@ footer{padding:26px 0;color:#5b6b7f;font-size:14px;text-align:center}
       <div class="text">
         <h2 style="font-size:26px">Caregivers use it in their own language.</h2>
         <p class="lead">Each caregiver picks their language on the Today screen.</p>
-        <div class="langs"><span>English</span><span>Español</span><span>Kiswahili</span><span>Soomaali</span><span>Русский</span><span>Tiếng Việt</span></div>
+        <div class="langs"><span>English</span><span>Español</span><span>Kiswahili</span><span>Somali</span><span>Русский</span><span>Tiếng Việt</span></div>
       </div>
       <div class="phone"><img src="/img/tour/today.jpg" alt="Caregiver Today screen with language picker" loading="lazy" width="560" height="1026"></div>
     </div>
